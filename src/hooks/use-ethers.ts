@@ -10,7 +10,7 @@ export function useEthers() {
   const [signer, setSigner] = useState<JsonRpcSigner | null>(null);
   const [account, setAccount] = useState<string | null>(null);
   const [contract, setContract] = useState<Contract | null>(null);
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true); // Start with loading true
   const [isIssuer, setIsIssuer] = useState(false);
   const { toast } = useToast();
 
@@ -22,7 +22,7 @@ export function useEthers() {
   },[toast]);
 
   useEffect(() => {
-    const initEthers = () => {
+    const initEthers = async () => {
         if (typeof window.ethereum !== 'undefined') {
             const browserProvider = new ethers.BrowserProvider(window.ethereum);
             setProvider(browserProvider);
@@ -39,9 +39,21 @@ export function useEthers() {
                 disconnectWallet();
               }
             };
-
-            window.ethereum.on('accountsChanged', handleAccountsChanged);
             
+            window.ethereum.on('accountsChanged', handleAccountsChanged);
+
+            // Attempt to get accounts on initial load
+            try {
+              const accounts = await browserProvider.send("eth_accounts", []);
+              if (accounts.length > 0) {
+                handleAccountsChanged(accounts);
+              }
+            } catch (error) {
+              console.error("Could not fetch accounts on load:", error);
+            } finally {
+              setLoading(false);
+            }
+
             return () => {
                 if (window.ethereum) {
                     window.ethereum.removeListener('accountsChanged', handleAccountsChanged);
@@ -49,6 +61,7 @@ export function useEthers() {
             };
         } else {
             toast({ variant: 'destructive', title: 'Setup Required', description: 'Please install MetaMask to use this application.' });
+            setLoading(false);
         }
     }
     
