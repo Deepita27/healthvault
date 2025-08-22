@@ -14,28 +14,6 @@ export function useEthers() {
   const [isIssuer, setIsIssuer] = useState(false);
   const { toast } = useToast();
 
-  const handleAccountsChanged = useCallback(
-    (accounts: string[]) => {
-      setLoading(true);
-      if (accounts.length > 0) {
-        const newAccount = accounts[0];
-        setAccount(newAccount);
-        setIsIssuer(newAccount.toLowerCase() === ISSUER_ADDRESS.toLowerCase());
-        if (provider) {
-          provider.getSigner().then(setSigner);
-        }
-        toast({ title: 'Account Switched', description: `Connected to ${newAccount}` });
-      } else {
-        setAccount(null);
-        setSigner(null);
-        setIsIssuer(false);
-        toast({ title: 'Disconnected', description: 'Your wallet has been disconnected.' });
-      }
-      setLoading(false);
-    },
-    [provider, toast]
-  );
-  
   const disconnectWallet = useCallback(() => {
     setAccount(null);
     setSigner(null);
@@ -44,39 +22,52 @@ export function useEthers() {
   },[toast]);
 
   useEffect(() => {
-    if (typeof window.ethereum !== 'undefined') {
-      const browserProvider = new ethers.BrowserProvider(window.ethereum);
-      setProvider(browserProvider);
-      const contractInstance = new ethers.Contract(CONTRACT_ADDRESS, ABI, browserProvider);
-      setContract(contractInstance);
+    const initEthers = async () => {
+        if (typeof window.ethereum !== 'undefined') {
+            const browserProvider = new ethers.BrowserProvider(window.ethereum);
+            setProvider(browserProvider);
+            const contractInstance = new ethers.Contract(CONTRACT_ADDRESS, ABI, browserProvider);
+            setContract(contractInstance);
 
-      window.ethereum.on('accountsChanged', handleAccountsChanged);
-      
-      // Check for existing connection but don't auto-connect visuals
-      browserProvider
-        .send('eth_accounts', [])
-        .then((accounts) => {
-          if (accounts.length > 0) {
-            setAccount(accounts[0]);
-            setIsIssuer(accounts[0].toLowerCase() === ISSUER_ADDRESS.toLowerCase());
-            browserProvider.getSigner().then(setSigner);
-          }
-        })
-        .catch((err) => console.error('Failed to fetch accounts on load:', err))
-        .finally(() => setLoading(false));
+            const handleAccountsChanged = (accounts: string[]) => {
+              if (accounts.length > 0) {
+                const newAccount = accounts[0];
+                setAccount(newAccount);
+                setIsIssuer(newAccount.toLowerCase() === ISSUER_ADDRESS.toLowerCase());
+                browserProvider.getSigner().then(setSigner);
+              } else {
+                setAccount(null);
+                setSigner(null);
+                setIsIssuer(false);
+              }
+            };
 
-
-      return () => {
-        if (window.ethereum) {
-          window.ethereum.removeListener('accountsChanged', handleAccountsChanged);
+            window.ethereum.on('accountsChanged', handleAccountsChanged);
+            
+            try {
+              const accounts = await browserProvider.send('eth_accounts', []);
+              if (accounts.length > 0) {
+                  handleAccountsChanged(accounts);
+              }
+            } catch (err) {
+              console.error('Failed to fetch accounts on load:', err)
+            } finally {
+              setLoading(false);
+            }
+            
+            return () => {
+                if (window.ethereum) {
+                    window.ethereum.removeListener('accountsChanged', handleAccountsChanged);
+                }
+            };
+        } else {
+            toast({ variant: 'destructive', title: 'Setup Required', description: 'Please install MetaMask to use this application.' });
+            setLoading(false);
         }
-      };
-    } else {
-      console.log('MetaMask not detected.');
-      toast({ variant: 'destructive', title: 'Setup Required', description: 'Please install MetaMask to use this application.' });
-      setLoading(false);
     }
-  }, [handleAccountsChanged, toast]);
+    
+    initEthers();
+  }, [toast]);
 
   const connectWallet = useCallback(async () => {
     if (!provider) {
@@ -87,7 +78,10 @@ export function useEthers() {
     try {
       const accounts = await provider.send('eth_requestAccounts', []);
       if(accounts.length > 0) {
-        handleAccountsChanged(accounts);
+        setAccount(accounts[0]);
+        setIsIssuer(accounts[0].toLowerCase() === ISSUER_ADDRESS.toLowerCase());
+        const newSigner = await provider.getSigner();
+        setSigner(newSigner);
       }
     } catch (error) {
       console.error('Failed to connect wallet:', error);
@@ -95,7 +89,7 @@ export function useEthers() {
     } finally {
       setLoading(false);
     }
-  }, [provider, toast, handleAccountsChanged]);
+  }, [provider, toast]);
 
   const performTransaction = useCallback(async (action: (contractWithSigner: Contract) => Promise<ethers.ContractTransactionResponse>, actionName: string) => {
     if (!signer || !contract) {
