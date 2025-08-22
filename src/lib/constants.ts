@@ -1,3 +1,9 @@
+// This is the address of the issuer.
+// In a real application, this would be fetched from a secure source.
+// For this prototype, we'll hardcode it.
+// IMPORTANT: This should be the address of your MetaMask account when testing locally.
+export const ISSUER_ADDRESS = "0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266";
+
 export const CONTRACT_ADDRESS = "0x5FbDB2315678afecb367f032d93F642f64180aa3";
 
 export const ABI = [

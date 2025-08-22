@@ -13,12 +13,17 @@ import {
   SidebarInset,
 } from '@/components/ui/sidebar';
 import { UserCheck, FileText, ShieldCheck, GraduationCap, QrCode } from 'lucide-react';
+import { useEthers } from '@/hooks/use-ethers';
+import { useEffect } from 'react';
+import { useRouter } from 'next/navigation';
+import { Button } from '@/components/ui/button';
+import { LogOut } from 'lucide-react';
 
-const menuItems = [
-  { href: '/dashboard/issuer', label: 'Issuer', icon: UserCheck },
-  { href: '/dashboard/holder', label: 'Holder', icon: FileText },
-  { href: '/dashboard/verifier', label: 'Verifier', icon: ShieldCheck },
-  { href: '/dashboard/qr', label: 'QR Generator', icon: QrCode },
+const allMenuItems = [
+  { href: '/dashboard/issuer', label: 'Issuer', icon: UserCheck, role: 'issuer' },
+  { href: '/dashboard/holder', label: 'Holder', icon: FileText, role: 'holder' },
+  { href: '/dashboard/verifier', label: 'Verifier', icon: ShieldCheck, role: 'any' },
+  { href: '/dashboard/qr', label: 'QR Generator', icon: QrCode, role: 'any' },
 ];
 
 export default function DashboardLayout({
@@ -27,6 +32,34 @@ export default function DashboardLayout({
   children: React.ReactNode;
 }) {
   const pathname = usePathname();
+  const router = useRouter();
+  const { account, loading, isIssuer, disconnectWallet } = useEthers();
+
+  useEffect(() => {
+    if (!loading && !account) {
+      router.push('/login');
+    }
+  }, [account, loading, router]);
+  
+  const handleLogout = () => {
+    disconnectWallet();
+    router.push('/');
+  }
+
+  const menuItems = allMenuItems.filter(item => {
+    if (item.role === 'any') return true;
+    if (isIssuer && item.role === 'issuer') return true;
+    if (!isIssuer && item.role === 'holder') return true;
+    return false;
+  })
+
+  if (loading || !account) {
+    return (
+        <div className="flex min-h-screen items-center justify-center">
+            <p>Loading...</p>
+        </div>
+    )
+  }
 
   return (
       <div className="flex min-h-screen">
@@ -56,6 +89,12 @@ export default function DashboardLayout({
               ))}
             </SidebarMenu>
           </SidebarContent>
+           <div className="p-2 mt-auto">
+              <Button variant="ghost" className="w-full justify-start" onClick={handleLogout}>
+                <LogOut className="mr-2 h-4 w-4" />
+                <span className="group-data-[collapsible=icon]:hidden">Logout</span>
+              </Button>
+            </div>
         </Sidebar>
         <SidebarInset>
             <div className="p-4 md:p-8 w-full">

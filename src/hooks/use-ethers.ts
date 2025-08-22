@@ -3,32 +3,45 @@
 import { useState, useEffect, useCallback } from 'react';
 import { ethers, BrowserProvider, Contract, JsonRpcSigner } from 'ethers';
 import { useToast } from './use-toast';
-import { CONTRACT_ADDRESS, ABI } from '@/lib/constants';
+import { CONTRACT_ADDRESS, ABI, ISSUER_ADDRESS } from '@/lib/constants';
 
 export function useEthers() {
   const [provider, setProvider] = useState<BrowserProvider | null>(null);
   const [signer, setSigner] = useState<JsonRpcSigner | null>(null);
   const [account, setAccount] = useState<string | null>(null);
   const [contract, setContract] = useState<Contract | null>(null);
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const [isIssuer, setIsIssuer] = useState(false);
   const { toast } = useToast();
 
   const handleAccountsChanged = useCallback(
     (accounts: string[]) => {
+      setLoading(true);
       if (accounts.length > 0) {
-        setAccount(accounts[0]);
+        const newAccount = accounts[0];
+        setAccount(newAccount);
+        setIsIssuer(newAccount.toLowerCase() === ISSUER_ADDRESS.toLowerCase());
         if (provider) {
           provider.getSigner().then(setSigner);
         }
-        toast({ title: 'Account Switched', description: `Connected to ${accounts[0]}` });
+        toast({ title: 'Account Switched', description: `Connected to ${newAccount}` });
       } else {
         setAccount(null);
         setSigner(null);
+        setIsIssuer(false);
         toast({ title: 'Disconnected', description: 'Your wallet has been disconnected.' });
       }
+      setLoading(false);
     },
     [provider, toast]
   );
+  
+  const disconnectWallet = useCallback(() => {
+    setAccount(null);
+    setSigner(null);
+    setIsIssuer(false);
+    toast({ title: 'Logged Out', description: 'You have been successfully disconnected.' });
+  },[toast]);
 
   useEffect(() => {
     if (typeof window.ethereum !== 'undefined') {
@@ -38,16 +51,20 @@ export function useEthers() {
       setContract(contractInstance);
 
       window.ethereum.on('accountsChanged', handleAccountsChanged);
-
-      // Eagerly connect
+      
+      // Check for existing connection but don't auto-connect visuals
       browserProvider
         .send('eth_accounts', [])
         .then((accounts) => {
           if (accounts.length > 0) {
-            handleAccountsChanged(accounts);
+            setAccount(accounts[0]);
+            setIsIssuer(accounts[0].toLowerCase() === ISSUER_ADDRESS.toLowerCase());
+            browserProvider.getSigner().then(setSigner);
           }
         })
-        .catch((err) => console.error('Failed to fetch accounts on load:', err));
+        .catch((err) => console.error('Failed to fetch accounts on load:', err))
+        .finally(() => setLoading(false));
+
 
       return () => {
         if (window.ethereum) {
@@ -57,6 +74,7 @@ export function useEthers() {
     } else {
       console.log('MetaMask not detected.');
       toast({ variant: 'destructive', title: 'Setup Required', description: 'Please install MetaMask to use this application.' });
+      setLoading(false);
     }
   }, [handleAccountsChanged, toast]);
 
@@ -67,19 +85,17 @@ export function useEthers() {
     }
     setLoading(true);
     try {
-      await provider.send('eth_requestAccounts', []);
-      const signerInstance = await provider.getSigner();
-      const newAccount = signerInstance.address;
-      setSigner(signerInstance);
-      setAccount(newAccount);
-      toast({ title: 'Success', description: `Wallet connected: ${newAccount}` });
+      const accounts = await provider.send('eth_requestAccounts', []);
+      if(accounts.length > 0) {
+        handleAccountsChanged(accounts);
+      }
     } catch (error) {
       console.error('Failed to connect wallet:', error);
       toast({ variant: 'destructive', title: 'Connection Failed', description: 'Could not connect to wallet.' });
     } finally {
       setLoading(false);
     }
-  }, [provider, toast]);
+  }, [provider, toast, handleAccountsChanged]);
 
   const performTransaction = useCallback(async (action: (contractWithSigner: Contract) => Promise<ethers.ContractTransactionResponse>, actionName: string) => {
     if (!signer || !contract) {
@@ -141,5 +157,5 @@ export function useEthers() {
   }, [contract]);
 
 
-  return { provider, signer, account, contract, loading, connectWallet, registerAsIssuer, issueCredential, verifyCredential, getIssuerStatus };
+  return { provider, signer, account, contract, loading, connectWallet, registerAsIssuer, issueCredential, verifyCredential, getIssuerStatus, isIssuer, disconnectWallet };
 }
