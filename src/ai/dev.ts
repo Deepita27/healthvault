@@ -1,1 +1,5 @@
-// Flows will be imported for their side effects in this file.
+import { config } from 'dotenv';
+config();
+
+import '@/ai/flows/share-message-generator.ts';
+import '@/ai/flows/context-aware-verification-feedback.ts';
