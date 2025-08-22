@@ -31,7 +31,7 @@ export default function LoginPage() {
             ) : (
               <Wallet className="mr-2 h-4 w-4" />
             )}
-            {provider ? 'Connect Wallet' : 'MetaMask Not Found'}
+            {provider ? 'Open Wallet' : 'MetaMask Not Found'}
           </Button>
           {account && (
             <div className="mt-4 p-3 rounded-md bg-secondary text-secondary-foreground text-sm truncate">
