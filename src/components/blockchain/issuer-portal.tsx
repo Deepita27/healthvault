@@ -11,7 +11,8 @@ import { Label } from '@/components/ui/label';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { useToast } from '@/hooks/use-toast';
 import { useEthers } from '@/hooks/use-ethers';
-import { Wallet, Loader2, UserPlus, FilePlus } from 'lucide-react';
+import { generateCredentialEmail } from '@/ai/flows/credential-issued-email';
+import { Wallet, Loader2, UserPlus, FilePlus, Send } from 'lucide-react';
 import { Separator } from '@/components/ui/separator';
 
 const issueCredentialSchema = z.object({
@@ -20,6 +21,7 @@ const issueCredentialSchema = z.object({
   graduationDate: z.string().refine((val) => !isNaN(Date.parse(val)), {
     message: 'Invalid date format.',
   }),
+  studentEmail: z.string().email('Invalid email address.'),
 });
 
 type IssueCredentialForm = z.infer<typeof issueCredentialSchema>;
@@ -34,6 +36,7 @@ export function IssuerPortal() {
       studentName: '',
       degreeEarned: '',
       graduationDate: '',
+      studentEmail: '',
     },
   });
 
@@ -44,8 +47,6 @@ export function IssuerPortal() {
       date: values.graduationDate 
     });
     
-    // Note: ethers.utils.keccak256 is now ethers.keccak256 in v6
-    // Note: ethers.utils.toUtf8Bytes is now ethers.toUtf8Bytes in v6
     const credentialHash = ethers.keccak256(ethers.toUtf8Bytes(dataString));
 
     const success = await issueCredential(credentialHash);
@@ -60,13 +61,33 @@ export function IssuerPortal() {
           date: values.graduationDate,
         });
         localStorage.setItem('credentials', JSON.stringify(credentials));
+        
+        // Generate and log email
+        console.log(`Simulating email to ${values.studentEmail}`);
+        const emailResponse = await generateCredentialEmail({
+            studentName: values.studentName,
+            degree: values.degreeEarned,
+            credentialHash: credentialHash
+        });
+
+        console.log('--- GENERATED EMAIL START ---');
+        console.log(`To: ${values.studentEmail}`);
+        console.log(`Subject: Your New Digital Credential!`);
+        console.log(emailResponse.emailBody);
+        console.log('--- GENERATED EMAIL END ---');
+
+        toast({
+            title: 'Email "Sent"',
+            description: 'Generated email content has been logged to the console.'
+        });
+
         form.reset();
       } catch (e) {
-        console.error("Failed to save to local storage", e)
+        console.error("Failed to save to local storage or generate email", e)
         toast({
           variant: 'destructive',
-          title: 'Local Storage Error',
-          description: 'Could not save credential locally. Your data may not appear in the Holder tab.'
+          title: 'Local Storage/Email Error',
+          description: 'Could not save credential locally or generate email. Your data may not appear in the Holder tab.'
         })
       }
     }
@@ -130,6 +151,19 @@ export function IssuerPortal() {
                   </FormItem>
                 )}
               />
+               <FormField
+                control={form.control}
+                name="studentEmail"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Student Email</FormLabel>
+                    <FormControl>
+                      <Input placeholder="student@example.com" {...field} />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
               <FormField
                 control={form.control}
                 name="degreeEarned"
@@ -158,7 +192,7 @@ export function IssuerPortal() {
               />
               <Button type="submit" className="w-full" disabled={loading || !account}>
                 {loading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <FilePlus className="mr-2 h-4 w-4" />}
-                Issue Credential
+                Issue Credential & Send Email
               </Button>
             </form>
           </Form>
