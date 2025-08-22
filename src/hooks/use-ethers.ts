@@ -5,37 +5,30 @@ import { ethers, BrowserProvider, Contract, JsonRpcSigner } from 'ethers';
 import { useToast } from './use-toast';
 import { CONTRACT_ADDRESS, ABI } from '@/lib/constants';
 
-// This is a hardcoded address for the 'admin' or 'issuer' role for demonstration purposes.
-const ISSUER_WALLET_ADDRESS = "0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266";
-
 export function useEthers() {
   const [provider, setProvider] = useState<BrowserProvider | null>(null);
   const [signer, setSigner] = useState<JsonRpcSigner | null>(null);
   const [account, setAccount] = useState<string | null>(null);
   const [contract, setContract] = useState<Contract | null>(null);
   const [loading, setLoading] = useState(false);
-  const [isIssuer, setIsIssuer] = useState(false);
   const { toast } = useToast();
 
-  const disconnectWallet = useCallback(() => {
-    setAccount(null);
-    setSigner(null);
-    setIsIssuer(false);
-    toast({ title: 'Disconnected', description: 'You have been logged out.' });
-  },[toast]);
-
-  const handleAccountsChanged = useCallback(async (accounts: string[]) => {
-    if (accounts.length > 0 && provider) {
-        const newAccount = accounts[0];
-        const newSigner = await provider.getSigner();
-        setAccount(newAccount);
-        setSigner(newSigner);
-        setIsIssuer(newAccount.toLowerCase() === ISSUER_WALLET_ADDRESS.toLowerCase());
-        toast({ title: 'Account Switched', description: `Connected to ${newAccount}` });
-    } else {
-        disconnectWallet();
-    }
-  }, [provider, disconnectWallet, toast]);
+  const handleAccountsChanged = useCallback(
+    (accounts: string[]) => {
+      if (accounts.length > 0) {
+        setAccount(accounts[0]);
+        if (provider) {
+          provider.getSigner().then(setSigner);
+        }
+        toast({ title: 'Account Switched', description: `Connected to ${accounts[0]}` });
+      } else {
+        setAccount(null);
+        setSigner(null);
+        toast({ title: 'Disconnected', description: 'Your wallet has been disconnected.' });
+      }
+    },
+    [provider, toast]
+  );
 
   useEffect(() => {
     if (typeof window.ethereum !== 'undefined') {
@@ -46,11 +39,19 @@ export function useEthers() {
 
       window.ethereum.on('accountsChanged', handleAccountsChanged);
 
+      // Eagerly connect
+      browserProvider
+        .send('eth_accounts', [])
+        .then((accounts) => {
+          if (accounts.length > 0) {
+            handleAccountsChanged(accounts);
+          }
+        })
+        .catch((err) => console.error('Failed to fetch accounts on load:', err));
+
       return () => {
-        // Important: remove the listener when the component unmounts
         window.ethereum.removeListener('accountsChanged', handleAccountsChanged);
       };
-
     } else {
       console.log('MetaMask not detected.');
       toast({ variant: 'destructive', title: 'Setup Required', description: 'Please install MetaMask to use this application.' });
@@ -64,15 +65,12 @@ export function useEthers() {
     }
     setLoading(true);
     try {
-      const accounts = await provider.send('eth_requestAccounts', []);
-      if (accounts.length > 0) {
-        const signerInstance = await provider.getSigner();
-        const newAccount = signerInstance.address;
-        setSigner(signerInstance);
-        setAccount(newAccount);
-        setIsIssuer(newAccount.toLowerCase() === ISSUER_WALLET_ADDRESS.toLowerCase());
-        toast({ title: 'Success', description: `Wallet connected: ${newAccount}` });
-      }
+      await provider.send('eth_requestAccounts', []);
+      const signerInstance = await provider.getSigner();
+      const newAccount = signerInstance.address;
+      setSigner(signerInstance);
+      setAccount(newAccount);
+      toast({ title: 'Success', description: `Wallet connected: ${newAccount}` });
     } catch (error) {
       console.error('Failed to connect wallet:', error);
       toast({ variant: 'destructive', title: 'Connection Failed', description: 'Could not connect to wallet.' });
@@ -141,5 +139,5 @@ export function useEthers() {
   }, [contract]);
 
 
-  return { provider, signer, account, contract, loading, connectWallet, registerAsIssuer, issueCredential, verifyCredential, getIssuerStatus, disconnectWallet, isIssuer };
+  return { provider, signer, account, contract, loading, connectWallet, registerAsIssuer, issueCredential, verifyCredential, getIssuerStatus };
 }

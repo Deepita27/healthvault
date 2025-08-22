@@ -1,8 +1,7 @@
 'use client';
 
-import { useEffect } from 'react';
 import Link from 'next/link';
-import { usePathname, useRouter } from 'next/navigation';
+import { usePathname } from 'next/navigation';
 import {
   Sidebar,
   SidebarContent,
@@ -13,22 +12,15 @@ import {
   SidebarTrigger,
   SidebarInset,
 } from '@/components/ui/sidebar';
-import { UserCheck, FileText, ShieldCheck, GraduationCap, QrCode, LogOut } from 'lucide-react';
-import { useEthers } from '@/hooks/use-ethers';
-import { Button } from '@/components/ui/button';
+import { UserCheck, FileText, ShieldCheck, GraduationCap, QrCode } from 'lucide-react';
+import { Button } from '../ui/button';
 
-const issuerMenuItems = [
+const menuItems = [
   { href: '/dashboard/issuer', label: 'Issuer', icon: UserCheck },
+  { href: '/dashboard/holder', label: 'Holder', icon: FileText },
+  { href: '/dashboard/verifier', label: 'Verifier', icon: ShieldCheck },
   { href: '/dashboard/qr', label: 'QR Generator', icon: QrCode },
 ];
-
-const holderMenuItems = [
-    { href: '/dashboard/holder', label: 'Holder', icon: FileText },
-    { href: '/dashboard/qr', label: 'QR Generator', icon: QrCode },
-];
-
-const verifierItem = { href: '/dashboard/verifier', label: 'Verifier', icon: ShieldCheck };
-
 
 export default function DashboardLayout({
   children,
@@ -36,24 +28,6 @@ export default function DashboardLayout({
   children: React.ReactNode;
 }) {
   const pathname = usePathname();
-  const router = useRouter();
-  const { account, disconnectWallet, isIssuer } = useEthers();
-
-  useEffect(() => {
-    if (!account) {
-      router.push('/login');
-    }
-  }, [account, router]);
-
-  const menuItems = isIssuer ? issuerMenuItems : holderMenuItems;
-
-  if (!account) {
-    return (
-        <div className="flex min-h-screen items-center justify-center">
-            <p>Loading...</p>
-        </div>
-    );
-  }
 
   return (
       <div className="flex min-h-screen">
@@ -68,7 +42,7 @@ export default function DashboardLayout({
           </SidebarHeader>
           <SidebarContent>
             <SidebarMenu>
-              {[...menuItems, verifierItem].map((item) => (
+              {menuItems.map((item) => (
                 <SidebarMenuItem key={item.href}>
                   <Link href={item.href}>
                     <SidebarMenuButton
@@ -83,20 +57,11 @@ export default function DashboardLayout({
               ))}
             </SidebarMenu>
           </SidebarContent>
-           <div className="p-2 mt-auto">
-             <Button variant="ghost" className="w-full justify-start" onClick={disconnectWallet}>
-                <LogOut className="mr-2 h-4 w-4" />
-                <span className="group-data-[collapsible=icon]:hidden">Logout</span>
-            </Button>
-           </div>
         </Sidebar>
         <SidebarInset>
             <div className="p-4 md:p-8 w-full">
-                <div className="md:hidden mb-4 flex justify-between items-center">
+                <div className="md:hidden mb-4">
                     <SidebarTrigger/>
-                    <Button variant="ghost" size="icon" onClick={disconnectWallet}>
-                        <LogOut />
-                    </Button>
                 </div>
                 {children}
             </div>
