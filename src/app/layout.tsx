@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import './globals.css';
 import { Toaster } from '@/components/ui/toaster';
+import { SidebarProvider } from '@/components/ui/sidebar';
 
 export const metadata: Metadata = {
   title: 'BlockChain CredVerify',
@@ -23,7 +24,9 @@ export default function RootLayout({
         ></link>
       </head>
       <body className="font-body antialiased min-h-screen bg-background text-foreground">
-        {children}
+        <SidebarProvider>
+          {children}
+        </SidebarProvider>
         <Toaster />
       </body>
     </html>
