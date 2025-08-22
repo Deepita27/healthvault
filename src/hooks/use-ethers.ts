@@ -22,7 +22,7 @@ export function useEthers() {
   },[toast]);
 
   useEffect(() => {
-    const initEthers = async () => {
+    const initEthers = () => {
         if (typeof window.ethereum !== 'undefined') {
             const browserProvider = new ethers.BrowserProvider(window.ethereum);
             setProvider(browserProvider);
@@ -43,17 +43,7 @@ export function useEthers() {
             };
 
             window.ethereum.on('accountsChanged', handleAccountsChanged);
-            
-            try {
-              const accounts = await browserProvider.send('eth_accounts', []);
-              if (accounts.length > 0) {
-                  handleAccountsChanged(accounts);
-              }
-            } catch (err) {
-              console.error('Failed to fetch accounts on load:', err)
-            } finally {
-              setLoading(false);
-            }
+            setLoading(false);
             
             return () => {
                 if (window.ethereum) {
