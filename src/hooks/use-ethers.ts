@@ -3,7 +3,10 @@
 import { useState, useEffect, useCallback } from 'react';
 import { ethers, BrowserProvider, Contract, JsonRpcSigner } from 'ethers';
 import { useToast } from './use-toast';
-import { CONTRACT_ADDRESS, ABI, ISSUER_ADDRESS } from '@/lib/constants';
+import { CONTRACT_ADDRESS, ABI } from '@/lib/constants';
+
+// This is a hardcoded address for the 'admin' or 'issuer' role for demonstration purposes.
+const ISSUER_WALLET_ADDRESS = "0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266";
 
 export function useEthers() {
   const [provider, setProvider] = useState<BrowserProvider | null>(null);
@@ -24,14 +27,15 @@ export function useEthers() {
   const handleAccountsChanged = useCallback(async (accounts: string[]) => {
     if (accounts.length > 0 && provider) {
         const newAccount = accounts[0];
-        setAccount(newAccount);
         const newSigner = await provider.getSigner();
+        setAccount(newAccount);
         setSigner(newSigner);
-        setIsIssuer(newAccount.toLowerCase() === ISSUER_ADDRESS.toLowerCase());
+        setIsIssuer(newAccount.toLowerCase() === ISSUER_WALLET_ADDRESS.toLowerCase());
+        toast({ title: 'Account Switched', description: `Connected to ${newAccount}` });
     } else {
         disconnectWallet();
     }
-  }, [provider, disconnectWallet]);
+  }, [provider, disconnectWallet, toast]);
 
   useEffect(() => {
     if (typeof window.ethereum !== 'undefined') {
@@ -42,26 +46,16 @@ export function useEthers() {
 
       window.ethereum.on('accountsChanged', handleAccountsChanged);
 
-      (async () => {
-        const accounts = await browserProvider.listAccounts();
-         if (accounts.length > 0) {
-           const signerInstance = await browserProvider.getSigner();
-           const currentAccount = signerInstance.address;
-           setSigner(signerInstance);
-           setAccount(currentAccount);
-           setIsIssuer(currentAccount.toLowerCase() === ISSUER_ADDRESS.toLowerCase());
-        }
-      })();
-
-
       return () => {
+        // Important: remove the listener when the component unmounts
         window.ethereum.removeListener('accountsChanged', handleAccountsChanged);
       };
 
     } else {
       console.log('MetaMask not detected.');
+      toast({ variant: 'destructive', title: 'Setup Required', description: 'Please install MetaMask to use this application.' });
     }
-  }, [handleAccountsChanged]);
+  }, [handleAccountsChanged, toast]);
 
   const connectWallet = useCallback(async () => {
     if (!provider) {
@@ -76,7 +70,7 @@ export function useEthers() {
         const newAccount = signerInstance.address;
         setSigner(signerInstance);
         setAccount(newAccount);
-        setIsIssuer(newAccount.toLowerCase() === ISSUER_ADDRESS.toLowerCase());
+        setIsIssuer(newAccount.toLowerCase() === ISSUER_WALLET_ADDRESS.toLowerCase());
         toast({ title: 'Success', description: `Wallet connected: ${newAccount}` });
       }
     } catch (error) {
