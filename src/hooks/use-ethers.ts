@@ -50,13 +50,16 @@ export function useEthers() {
         .catch((err) => console.error('Failed to fetch accounts on load:', err));
 
       return () => {
-        window.ethereum.removeListener('accountsChanged', handleAccountsChanged);
+        if (window.ethereum) {
+          window.ethereum.removeListener('accountsChanged', handleAccountsChanged);
+        }
       };
     } else {
       console.log('MetaMask not detected.');
       toast({ variant: 'destructive', title: 'Setup Required', description: 'Please install MetaMask to use this application.' });
     }
-  }, [handleAccountsChanged, toast]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [handleAccountsChanged]);
 
   const connectWallet = useCallback(async () => {
     if (!provider) {
