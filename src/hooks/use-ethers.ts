@@ -3,7 +3,10 @@
 import { useState, useEffect, useCallback } from 'react';
 import { ethers, BrowserProvider, Contract, JsonRpcSigner } from 'ethers';
 import { useToast } from './use-toast';
-import { CONTRACT_ADDRESS, ABI, ISSUER_ADDRESS } from '@/lib/constants';
+import { CONTRACT_ADDRESS, ABI } from '@/lib/constants';
+
+// The designated issuer address is now read from an environment variable.
+const ISSUER_ADDRESS = process.env.NEXT_PUBLIC_ISSUER_ADDRESS;
 
 export function useEthers() {
   const [provider, setProvider] = useState<BrowserProvider | null>(null);
@@ -38,7 +41,7 @@ export function useEthers() {
         setProvider(browserProvider);
         setAccount(newAccount);
         setSigner(newSigner);
-        setIsIssuer(newAccount.toLowerCase() === ISSUER_ADDRESS.toLowerCase());
+        setIsIssuer(newAccount.toLowerCase() === ISSUER_ADDRESS?.toLowerCase());
         setContract(new ethers.Contract(CONTRACT_ADDRESS, ABI, newSigner));
       }
     } catch (error) {
@@ -51,28 +54,27 @@ export function useEthers() {
 
   useEffect(() => {
     const initEthers = async () => {
-      if (typeof window.ethereum !== 'undefined') {
-        const browserProvider = new ethers.BrowserProvider(window.ethereum);
-        setProvider(browserProvider);
-        const contractInstance = new ethers.Contract(CONTRACT_ADDRESS, ABI, browserProvider);
-        setContract(contractInstance);
+      if (typeof window.ethereum === 'undefined') {
+        setLoading(false);
+        return;
+      }
+      
+      const browserProvider = new ethers.BrowserProvider(window.ethereum);
+      setProvider(browserProvider);
 
-        try {
-          const accounts = await browserProvider.send("eth_accounts", []);
-          if (accounts.length > 0) {
-            const currentAccount = accounts[0];
-            const currentSigner = await browserProvider.getSigner();
-            setAccount(currentAccount);
-            setSigner(currentSigner);
-            setIsIssuer(currentAccount.toLowerCase() === ISSUER_ADDRESS.toLowerCase());
-            setContract(new ethers.Contract(CONTRACT_ADDRESS, ABI, currentSigner));
-          }
-        } catch (error) {
-          console.error("Could not fetch accounts on load:", error);
-        } finally {
-          setLoading(false);
+      try {
+        const accounts = await browserProvider.send("eth_accounts", []);
+        if (accounts.length > 0) {
+          const currentAccount = accounts[0];
+          const currentSigner = await browserProvider.getSigner();
+          setAccount(currentAccount);
+          setSigner(currentSigner);
+          setIsIssuer(currentAccount.toLowerCase() === ISSUER_ADDRESS?.toLowerCase());
+          setContract(new ethers.Contract(CONTRACT_ADDRESS, ABI, currentSigner));
         }
-      } else {
+      } catch (error) {
+        console.error("Could not fetch accounts on load:", error);
+      } finally {
         setLoading(false);
       }
     };
@@ -88,7 +90,7 @@ export function useEthers() {
         if(provider) {
             provider.getSigner().then(signer => {
               setSigner(signer);
-              setIsIssuer(newAccount.toLowerCase() === ISSUER_ADDRESS.toLowerCase());
+              setIsIssuer(newAccount.toLowerCase() === ISSUER_ADDRESS?.toLowerCase());
               setContract(new ethers.Contract(CONTRACT_ADDRESS, ABI, signer));
             });
         }
@@ -108,14 +110,15 @@ export function useEthers() {
     };
   }, [provider, disconnectWallet]);
 
-  const performTransaction = useCallback(async (action: (contractWithSigner: Contract) => Promise<ethers.ContractTransactionResponse>, actionName: string) => {
+  const performTransaction = useCallback(async (action: (contract: Contract) => Promise<ethers.ContractTransactionResponse>, actionName: string) => {
     if (!signer || !contract) {
       toast({ variant: 'destructive', title: 'Error', description: 'Please connect your wallet first.' });
       return false;
     }
     setLoading(true);
     try {
-      const tx = await action(contract);
+      const contractWithSigner = contract.connect(signer) as Contract;
+      const tx = await action(contractWithSigner);
       toast({ title: 'Transaction Sent', description: `Waiting for ${actionName} confirmation...` });
       await tx.wait();
       toast({ title: 'Success', description: `${actionName} completed successfully.` });
@@ -145,8 +148,7 @@ export function useEthers() {
   }, [performTransaction]);
 
   const verifyCredential = useCallback(async (credentialHash: string): Promise<string | null> => {
-    if (!contract) return null;
-    // For read-only calls, we can use the provider-connected contract instance
+    if (!provider) return null;
     const readOnlyContract = new ethers.Contract(CONTRACT_ADDRESS, ABI, provider);
     try {
       const issuerAddress = await readOnlyContract.verifyCredential(credentialHash);
@@ -155,11 +157,11 @@ export function useEthers() {
       console.error('Verification error:', error);
       return null;
     }
-  }, [contract, provider]);
+  }, [provider]);
 
   const getIssuerStatus = useCallback(async (issuerAddress: string): Promise<boolean> => {
-     if (!contract) return false;
-     const readOnlyContract = new ethers.Contract(CONTRACT_ADDRESS, ABI, provider);
+    if (!provider) return false;
+    const readOnlyContract = new ethers.Contract(CONTRACT_ADDRESS, ABI, provider);
     try {
       const isRegistered = await readOnlyContract.isIssuer(issuerAddress);
       return isRegistered;
@@ -167,7 +169,7 @@ export function useEthers() {
       console.error('Could not get issuer status:', error);
       return false;
     }
-  }, [contract, provider]);
+  }, [provider]);
 
 
   return { provider, signer, account, contract, loading, connectWallet, registerAsIssuer, issueCredential, verifyCredential, getIssuerStatus, isIssuer, disconnectWallet };
