@@ -21,7 +21,7 @@ import { LogOut } from 'lucide-react';
 
 const allMenuItems = [
   { href: '/dashboard/issuer', label: 'Issuer', icon: UserCheck, role: 'issuer' },
-  { href: '/dashboard/holder', label: 'Holder', icon: FileText, role: 'holder' },
+  { href: '/dashboard/holder', label: 'Holder', icon: FileText, role: 'any' }, // Changed role to 'any'
   { href: '/dashboard/verifier', label: 'Verifier', icon: ShieldCheck, role: 'any' },
   { href: '/dashboard/qr', label: 'QR Generator', icon: QrCode, role: 'any' },
 ];
@@ -49,7 +49,7 @@ export default function DashboardLayout({
   const menuItems = allMenuItems.filter(item => {
     if (item.role === 'any') return true;
     if (isIssuer && item.role === 'issuer') return true;
-    if (!isIssuer && item.role === 'holder') return true;
+    // Holder is now 'any' so it won't be filtered here
     return false;
   })
 
