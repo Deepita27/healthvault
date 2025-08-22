@@ -3,7 +3,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import { ethers, BrowserProvider, Contract, JsonRpcSigner } from 'ethers';
 import { useToast } from './use-toast';
-import { CONTRACT_ADDRESS, ABI } from '@/lib/constants';
+import { CONTRACT_ADDRESS, ABI, ISSUER_ADDRESS } from '@/lib/constants';
 
 export function useEthers() {
   const [provider, setProvider] = useState<BrowserProvider | null>(null);
@@ -11,7 +11,27 @@ export function useEthers() {
   const [account, setAccount] = useState<string | null>(null);
   const [contract, setContract] = useState<Contract | null>(null);
   const [loading, setLoading] = useState(false);
+  const [isIssuer, setIsIssuer] = useState(false);
   const { toast } = useToast();
+
+  const disconnectWallet = useCallback(() => {
+    setAccount(null);
+    setSigner(null);
+    setIsIssuer(false);
+    toast({ title: 'Disconnected', description: 'You have been logged out.' });
+  },[toast]);
+
+  const handleAccountsChanged = useCallback(async (accounts: string[]) => {
+    if (accounts.length > 0 && provider) {
+        const newAccount = accounts[0];
+        setAccount(newAccount);
+        const newSigner = await provider.getSigner();
+        setSigner(newSigner);
+        setIsIssuer(newAccount.toLowerCase() === ISSUER_ADDRESS.toLowerCase());
+    } else {
+        disconnectWallet();
+    }
+  }, [provider, disconnectWallet]);
 
   useEffect(() => {
     if (typeof window.ethereum !== 'undefined') {
@@ -20,26 +40,16 @@ export function useEthers() {
       const contractInstance = new ethers.Contract(CONTRACT_ADDRESS, ABI, browserProvider);
       setContract(contractInstance);
 
-      const handleAccountsChanged = async (accounts: string[]) => {
-        if (accounts.length > 0) {
-            setAccount(accounts[0]);
-            const newSigner = await browserProvider.getSigner();
-            setSigner(newSigner);
-        } else {
-            setAccount(null);
-            setSigner(null);
-        }
-      };
-      
       window.ethereum.on('accountsChanged', handleAccountsChanged);
 
-      // Initial check for connected accounts
       (async () => {
         const accounts = await browserProvider.listAccounts();
-        if (accounts.length > 0) {
-          const signer = await browserProvider.getSigner();
-          setSigner(signer);
-          setAccount(signer.address);
+         if (accounts.length > 0) {
+           const signerInstance = await browserProvider.getSigner();
+           const currentAccount = signerInstance.address;
+           setSigner(signerInstance);
+           setAccount(currentAccount);
+           setIsIssuer(currentAccount.toLowerCase() === ISSUER_ADDRESS.toLowerCase());
         }
       })();
 
@@ -51,7 +61,7 @@ export function useEthers() {
     } else {
       console.log('MetaMask not detected.');
     }
-  }, []);
+  }, [handleAccountsChanged]);
 
   const connectWallet = useCallback(async () => {
     if (!provider) {
@@ -63,9 +73,11 @@ export function useEthers() {
       const accounts = await provider.send('eth_requestAccounts', []);
       if (accounts.length > 0) {
         const signerInstance = await provider.getSigner();
+        const newAccount = signerInstance.address;
         setSigner(signerInstance);
-        setAccount(signerInstance.address);
-        toast({ title: 'Success', description: `Wallet connected: ${signerInstance.address}` });
+        setAccount(newAccount);
+        setIsIssuer(newAccount.toLowerCase() === ISSUER_ADDRESS.toLowerCase());
+        toast({ title: 'Success', description: `Wallet connected: ${newAccount}` });
       }
     } catch (error) {
       console.error('Failed to connect wallet:', error);
@@ -135,5 +147,5 @@ export function useEthers() {
   }, [contract]);
 
 
-  return { provider, signer, account, contract, loading, connectWallet, registerAsIssuer, issueCredential, verifyCredential, getIssuerStatus };
+  return { provider, signer, account, contract, loading, connectWallet, registerAsIssuer, issueCredential, verifyCredential, getIssuerStatus, disconnectWallet, isIssuer };
 }
