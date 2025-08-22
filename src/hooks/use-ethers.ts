@@ -10,7 +10,7 @@ export function useEthers() {
   const [signer, setSigner] = useState<JsonRpcSigner | null>(null);
   const [account, setAccount] = useState<string | null>(null);
   const [contract, setContract] = useState<Contract | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(false);
   const [isIssuer, setIsIssuer] = useState(false);
   const { toast } = useToast();
 
@@ -36,14 +36,11 @@ export function useEthers() {
                 setIsIssuer(newAccount.toLowerCase() === ISSUER_ADDRESS.toLowerCase());
                 browserProvider.getSigner().then(setSigner);
               } else {
-                setAccount(null);
-                setSigner(null);
-                setIsIssuer(false);
+                disconnectWallet();
               }
             };
 
             window.ethereum.on('accountsChanged', handleAccountsChanged);
-            setLoading(false);
             
             return () => {
                 if (window.ethereum) {
@@ -52,12 +49,11 @@ export function useEthers() {
             };
         } else {
             toast({ variant: 'destructive', title: 'Setup Required', description: 'Please install MetaMask to use this application.' });
-            setLoading(false);
         }
     }
     
     initEthers();
-  }, [toast]);
+  }, [toast, disconnectWallet]);
 
   const connectWallet = useCallback(async () => {
     if (!provider) {
