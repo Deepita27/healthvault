@@ -14,12 +14,13 @@ import {
   SidebarInset,
 } from '@/components/ui/sidebar';
 import { Header } from '@/components/blockchain/header';
-import { UserCheck, FileText, ShieldCheck, GraduationCap } from 'lucide-react';
+import { UserCheck, FileText, ShieldCheck, GraduationCap, QrCode } from 'lucide-react';
 
 const menuItems = [
   { href: '/dashboard/issuer', label: 'Issuer', icon: UserCheck },
   { href: '/dashboard/holder', label: 'Holder', icon: FileText },
   { href: '/dashboard/verifier', label: 'Verifier', icon: ShieldCheck },
+  { href: '/dashboard/qr', label: 'QR Generator', icon: QrCode },
 ];
 
 export default function DashboardLayout({
