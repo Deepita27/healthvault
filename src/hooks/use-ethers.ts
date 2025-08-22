@@ -1,13 +1,13 @@
 'use client';
 
 import { useState, useEffect, useCallback } from 'react';
-import { ethers, BrowserProvider, Contract } from 'ethers';
+import { ethers, BrowserProvider, Contract, JsonRpcSigner } from 'ethers';
 import { useToast } from './use-toast';
 import { CONTRACT_ADDRESS, ABI } from '@/lib/constants';
 
 export function useEthers() {
   const [provider, setProvider] = useState<BrowserProvider | null>(null);
-  const [signer, setSigner] = useState<ethers.JsonRpcSigner | null>(null);
+  const [signer, setSigner] = useState<JsonRpcSigner | null>(null);
   const [account, setAccount] = useState<string | null>(null);
   const [contract, setContract] = useState<Contract | null>(null);
   const [loading, setLoading] = useState(false);
@@ -20,11 +20,11 @@ export function useEthers() {
       const contractInstance = new ethers.Contract(CONTRACT_ADDRESS, ABI, browserProvider);
       setContract(contractInstance);
 
-      const handleAccountsChanged = (accounts: string[]) => {
+      const handleAccountsChanged = async (accounts: string[]) => {
         if (accounts.length > 0) {
             setAccount(accounts[0]);
-            const newSigner = browserProvider.getSigner(0);
-            setSigner(newSigner as any); // temp any cast
+            const newSigner = await browserProvider.getSigner();
+            setSigner(newSigner);
         } else {
             setAccount(null);
             setSigner(null);
@@ -32,6 +32,17 @@ export function useEthers() {
       };
       
       window.ethereum.on('accountsChanged', handleAccountsChanged);
+
+      // Initial check for connected accounts
+      (async () => {
+        const accounts = await browserProvider.listAccounts();
+        if (accounts.length > 0) {
+          const signer = await browserProvider.getSigner();
+          setSigner(signer);
+          setAccount(signer.address);
+        }
+      })();
+
 
       return () => {
         window.ethereum.removeListener('accountsChanged', handleAccountsChanged);
@@ -87,8 +98,9 @@ export function useEthers() {
   }, [contract, signer, toast]);
   
   const registerAsIssuer = useCallback(() => {
+    if(!signer) return Promise.resolve(false);
     return performTransaction(
-      (contractWithSigner) => contractWithSigner.registerIssuer(signer!.address),
+      (contractWithSigner) => contractWithSigner.registerIssuer(signer.address),
       'Issuer Registration'
     );
   }, [performTransaction, signer]);
