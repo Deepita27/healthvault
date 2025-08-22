@@ -58,8 +58,7 @@ export function useEthers() {
       console.log('MetaMask not detected.');
       toast({ variant: 'destructive', title: 'Setup Required', description: 'Please install MetaMask to use this application.' });
     }
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [handleAccountsChanged]);
+  }, [handleAccountsChanged, toast]);
 
   const connectWallet = useCallback(async () => {
     if (!provider) {
