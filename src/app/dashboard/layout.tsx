@@ -13,7 +13,6 @@ import {
   SidebarInset,
 } from '@/components/ui/sidebar';
 import { UserCheck, FileText, ShieldCheck, GraduationCap, QrCode } from 'lucide-react';
-import { Button } from '../ui/button';
 
 const menuItems = [
   { href: '/dashboard/issuer', label: 'Issuer', icon: UserCheck },
