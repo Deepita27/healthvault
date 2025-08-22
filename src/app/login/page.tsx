@@ -26,15 +26,21 @@ export default function LoginPage() {
         </CardHeader>
         <CardContent>
           <Button onClick={connectWallet} disabled={loading || !provider} className="w-full">
-            {loading && !account ? (
+            {loading ? (
               <Loader2 className="mr-2 h-4 w-4 animate-spin" />
             ) : (
               <Wallet className="mr-2 h-4 w-4" />
             )}
             {loading && !account && 'Connecting...'}
+            {loading && account && 'Redirecting...'}
             {!loading && !account && (provider ? 'Connect Wallet' : 'MetaMask Not Found')}
-            {account && 'Connected'}
+            {!loading && account && 'Connected'}
           </Button>
+          {!provider && !loading && (
+             <p className="mt-4 text-center text-sm text-destructive">
+                MetaMask is not installed. Please install it to continue.
+             </p>
+          )}
           {account && (
             <div className="mt-4 p-3 rounded-md bg-secondary text-secondary-foreground text-sm truncate">
               Connected: <span className="font-mono">{account}</span>
