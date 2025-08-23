@@ -14,8 +14,6 @@ import {
 } from '@/components/ui/sidebar';
 import { UserCheck, FileText, ShieldCheck, GraduationCap, QrCode, Wallet, Loader2 } from 'lucide-react';
 import { useEthers } from '@/hooks/use-ethers';
-import { useEffect } from 'react';
-import { useRouter } from 'next/navigation';
 import { Button } from '@/components/ui/button';
 import { LogOut } from 'lucide-react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -33,12 +31,10 @@ export default function DashboardLayout({
   children: React.ReactNode;
 }) {
   const pathname = usePathname();
-  const router = useRouter();
   const { account, loading, isIssuer, disconnectWallet, connectWallet, provider } = useEthers();
 
   const handleLogout = () => {
     disconnectWallet();
-    router.push('/');
   }
 
   const menuItems = allMenuItems.filter(item => {
