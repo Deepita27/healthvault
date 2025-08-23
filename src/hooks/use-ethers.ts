@@ -23,6 +23,19 @@ export function useEthers() {
     }
   }, []);
 
+  const getIssuerStatus = useCallback(async (issuerAddress: string, p?: BrowserProvider): Promise<boolean> => {
+    const currentProvider = p || provider;
+    if (!currentProvider) return false;
+    const readOnlyContract = new ethers.Contract(CONTRACT_ADDRESS, ABI, currentProvider);
+    try {
+      const isRegistered = await readOnlyContract.isIssuer(issuerAddress);
+      return isRegistered;
+    } catch (error) {
+      console.error('Could not get issuer status:', error);
+      return false;
+    }
+  }, [provider]);
+
   const disconnectWallet = useCallback(() => {
     setAccount(null);
     setSigner(null);
@@ -57,13 +70,13 @@ export function useEthers() {
     } finally {
       setLoading(false);
     }
-  }, [provider, toast]);
+  }, [provider, toast, getIssuerStatus]);
   
   useEffect(() => {
     const handleAccountsChanged = (accounts: string[]) => {
       if (accounts.length === 0) {
         disconnectWallet();
-      } else {
+      } else if (accounts[0] !== account) {
         connectWallet();
       }
     };
@@ -77,7 +90,7 @@ export function useEthers() {
           (window.ethereum as any).removeListener('accountsChanged', handleAccountsChanged);
       }
     };
-  }, [connectWallet, disconnectWallet]);
+  }, [account, connectWallet, disconnectWallet]);
 
   const performTransaction = useCallback(async (action: (contract: Contract) => Promise<ethers.ContractTransactionResponse>, actionName: string) => {
     if (!signer || !contract) {
@@ -127,20 +140,6 @@ export function useEthers() {
       return null;
     }
   }, [provider]);
-
-  const getIssuerStatus = useCallback(async (issuerAddress: string, p?: BrowserProvider): Promise<boolean> => {
-    const currentProvider = p || provider;
-    if (!currentProvider) return false;
-    const readOnlyContract = new ethers.Contract(CONTRACT_ADDRESS, ABI, currentProvider);
-    try {
-      const isRegistered = await readOnlyContract.isIssuer(issuerAddress);
-      return isRegistered;
-    } catch (error) {
-      console.error('Could not get issuer status:', error);
-      return false;
-    }
-  }, [provider]);
-
 
   return { provider, signer, account, contract, loading, connectWallet, registerAsIssuer, issueCredential, verifyCredential, getIssuerStatus, isIssuer, disconnectWallet };
 }
