@@ -5,6 +5,7 @@ import { ethers, BrowserProvider, Contract, JsonRpcSigner } from 'ethers';
 import { useToast } from './use-toast';
 import { CONTRACT_ADDRESS, ABI } from '@/lib/constants';
 
+// The issuer address is now managed via an environment variable
 const ISSUER_ADDRESS = process.env.NEXT_PUBLIC_ISSUER_ADDRESS;
 
 export function useEthers() {
@@ -20,6 +21,10 @@ export function useEthers() {
     if (typeof window.ethereum !== 'undefined') {
       const browserProvider = new ethers.BrowserProvider(window.ethereum);
       setProvider(browserProvider);
+    } else {
+        // If MetaMask is not installed, we can't do anything.
+        // The UI will show a "MetaMask Not Found" message.
+        console.log("MetaMask is not installed.");
     }
   }, []);
 
@@ -35,15 +40,7 @@ export function useEthers() {
       return false;
     }
   }, [provider]);
-
-  const disconnectWallet = useCallback(() => {
-    setAccount(null);
-    setSigner(null);
-    setIsIssuer(false);
-    setContract(null);
-    toast({ title: 'Logged Out', description: 'You have been successfully disconnected.' });
-  },[toast]);
-
+  
   const connectWallet = useCallback(async () => {
     if (!provider) {
       toast({ variant: 'destructive', title: 'Error', description: 'MetaMask is not installed.' });
@@ -52,41 +49,57 @@ export function useEthers() {
     setLoading(true);
     try {
       const accounts = await provider.send('eth_requestAccounts', []);
-      if(accounts.length > 0) {
+      if (accounts.length > 0) {
         const newAccount = accounts[0];
         const newSigner = await provider.getSigner();
+        const newContract = new ethers.Contract(CONTRACT_ADDRESS, ABI, newSigner);
+        
         setAccount(newAccount);
         setSigner(newSigner);
-        setContract(new ethers.Contract(CONTRACT_ADDRESS, ABI, newSigner));
+        setContract(newContract);
+
         const registered = await getIssuerStatus(newAccount, provider);
         setIsIssuer(registered);
-        if(newAccount){
-          toast({ title: 'Wallet Connected', description: `Connected to account: ${newAccount.substring(0,6)}...${newAccount.substring(38)}` });
-        }
+
+        toast({ title: 'Wallet Connected', description: `Connected to account: ${newAccount.substring(0,6)}...${newAccount.substring(38)}` });
+      } else {
+        toast({ variant: 'destructive', title: 'Connection Failed', description: 'No accounts found. Please unlock MetaMask.' });
       }
     } catch (error) {
       console.error('Failed to connect wallet:', error);
-      toast({ variant: 'destructive', title: 'Connection Failed', description: 'Could not connect to wallet.' });
+      toast({ variant: 'destructive', title: 'Connection Failed', description: 'Could not connect to wallet. Please try again.' });
     } finally {
       setLoading(false);
     }
   }, [provider, toast, getIssuerStatus]);
-  
+
+  const disconnectWallet = useCallback(() => {
+    setAccount(null);
+    setSigner(null);
+    setContract(null);
+    setIsIssuer(false);
+    toast({ title: 'Logged Out', description: 'You have been successfully disconnected.' });
+  }, [toast]);
+
   useEffect(() => {
     const handleAccountsChanged = (accounts: string[]) => {
       if (accounts.length === 0) {
+        // MetaMask is locked or the user has disconnected all accounts
         disconnectWallet();
       } else if (accounts[0] !== account) {
+        // User has switched accounts, reconnect to the new account
         connectWallet();
       }
     };
     
-    if (typeof window.ethereum !== 'undefined') {
+    // The event listener should be attached to window.ethereum
+    if (window.ethereum) {
         window.ethereum.on('accountsChanged', handleAccountsChanged);
     }
 
     return () => {
-      if (typeof window.ethereum !== 'undefined' && (window.ethereum as any).removeListener) {
+      // Clean up the listener when the component unmounts
+      if (window.ethereum && (window.ethereum as any).removeListener) {
           (window.ethereum as any).removeListener('accountsChanged', handleAccountsChanged);
       }
     };
