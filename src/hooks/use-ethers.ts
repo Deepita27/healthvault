@@ -30,7 +30,6 @@ export function useEthers() {
   const disconnectWallet = useCallback(() => {
     setAccount(null);
     setSigner(null);
-    // Keep contract instance but without a signer
     if (provider) {
         const readOnlyContract = new ethers.Contract(CONTRACT_ADDRESS, ABI, provider);
         setContract(readOnlyContract);
@@ -42,12 +41,12 @@ export function useEthers() {
   }, [toast, provider]);
 
   const handleAccountsChanged = useCallback(async (accounts: string[]) => {
-      setLoading(true);
       if (accounts.length === 0) {
           disconnectWallet();
       } else {
           const newAccount = accounts[0];
           if (provider) {
+              setLoading(true);
               const newSigner = await provider.getSigner();
               const newContract = new ethers.Contract(CONTRACT_ADDRESS, ABI, newSigner);
               const registered = await getIssuerStatus(newAccount, provider);
@@ -57,9 +56,9 @@ export function useEthers() {
               setContract(newContract);
               setIsIssuer(registered);
               toast({ title: 'Account Switched', description: `Connected to ${newAccount.substring(0,6)}...${newAccount.substring(38)}` });
+              setLoading(false);
           }
       }
-      setLoading(false);
   }, [disconnectWallet, getIssuerStatus, provider, toast]);
 
   useEffect(() => {

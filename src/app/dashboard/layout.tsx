@@ -12,9 +12,10 @@ import {
   SidebarTrigger,
   SidebarInset,
 } from '@/components/ui/sidebar';
-import { UserCheck, FileText, ShieldCheck, GraduationCap, QrCode, LogOut } from 'lucide-react';
+import { UserCheck, FileText, ShieldCheck, GraduationCap, QrCode, LogOut, Wallet, Loader2 } from 'lucide-react';
 import { useEthers } from '@/hooks/use-ethers';
 import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 
 const allMenuItems = [
   { href: '/dashboard/issuer', label: 'Issuer', icon: UserCheck, role: 'issuer' },
@@ -29,7 +30,7 @@ export default function DashboardLayout({
   children: React.ReactNode;
 }) {
   const pathname = usePathname();
-  const { isIssuer, disconnectWallet, account } = useEthers();
+  const { isIssuer, disconnectWallet, account, connectWallet, provider, loading } = useEthers();
 
   const handleLogout = () => {
     disconnectWallet();
@@ -85,7 +86,28 @@ export default function DashboardLayout({
                 <div className="md:hidden mb-4">
                     <SidebarTrigger/>
                 </div>
-                {children}
+                {!account ? (
+                   <div className="flex items-center justify-center h-[calc(100vh-10rem)]">
+                        <Card className="w-full max-w-md">
+                            <CardHeader>
+                                <CardTitle>Welcome to CredVerify</CardTitle>
+                                <CardDescription>Connect your wallet to manage and verify blockchain credentials.</CardDescription>
+                            </CardHeader>
+                            <CardContent>
+                                <Button onClick={connectWallet} disabled={loading || !provider} className="w-full">
+                                    {loading ? (
+                                        <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                                    ) : (
+                                        <Wallet className="mr-2 h-4 w-4" />
+                                    )}
+                                    {loading ? 'Connecting...' : (provider ? 'Connect Wallet' : 'MetaMask Not Found')}
+                                </Button>
+                            </CardContent>
+                        </Card>
+                   </div>
+                ) : (
+                    children
+                )}
             </div>
         </SidebarInset>
       </div>
