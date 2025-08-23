@@ -31,10 +31,8 @@ export default function LoginPage() {
             ) : (
               <Wallet className="mr-2 h-4 w-4" />
             )}
-            {loading && !account && 'Connecting...'}
-            {loading && account && 'Redirecting...'}
-            {!loading && !account && (provider ? 'Connect Wallet' : 'MetaMask Not Found')}
-            {!loading && account && 'Connected'}
+            {loading && 'Connecting...'}
+            {!loading && (provider ? 'Connect Wallet' : 'MetaMask Not Found')}
           </Button>
           {!provider && !loading && (
              <p className="mt-4 text-center text-sm text-destructive">
