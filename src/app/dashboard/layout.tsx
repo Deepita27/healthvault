@@ -12,12 +12,13 @@ import {
   SidebarTrigger,
   SidebarInset,
 } from '@/components/ui/sidebar';
-import { UserCheck, FileText, ShieldCheck, GraduationCap, QrCode } from 'lucide-react';
+import { UserCheck, FileText, ShieldCheck, GraduationCap, QrCode, Wallet, Loader2 } from 'lucide-react';
 import { useEthers } from '@/hooks/use-ethers';
 import { useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { Button } from '@/components/ui/button';
 import { LogOut } from 'lucide-react';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 
 const allMenuItems = [
   { href: '/dashboard/issuer', label: 'Issuer', icon: UserCheck, role: 'issuer' },
@@ -33,14 +34,8 @@ export default function DashboardLayout({
 }) {
   const pathname = usePathname();
   const router = useRouter();
-  const { account, loading, isIssuer, disconnectWallet } = useEthers();
+  const { account, loading, isIssuer, disconnectWallet, connectWallet, provider } = useEthers();
 
-  useEffect(() => {
-    if (!loading && !account) {
-      router.push('/login');
-    }
-  }, [account, loading, router]);
-  
   const handleLogout = () => {
     disconnectWallet();
     router.push('/');
@@ -52,12 +47,40 @@ export default function DashboardLayout({
     return false;
   })
 
-  if (loading || !account) {
+  if (loading) {
     return (
         <div className="flex min-h-screen items-center justify-center">
-            <p>Loading...</p>
+            <Loader2 className="h-12 w-12 animate-spin text-primary" />
         </div>
     )
+  }
+
+  if (!account) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-background p-4">
+        <Card className="w-full max-w-md">
+          <CardHeader className="text-center">
+            <CardTitle>Welcome to CredVerify</CardTitle>
+            <CardDescription>Connect your wallet to access the dashboard.</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <Button onClick={connectWallet} disabled={loading || !provider} className="w-full">
+              {loading ? (
+                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+              ) : (
+                <Wallet className="mr-2 h-4 w-4" />
+              )}
+              {loading ? 'Connecting...' : (provider ? 'Connect Wallet' : 'MetaMask Not Found')}
+            </Button>
+            {!provider && !loading && (
+               <p className="mt-4 text-center text-sm text-destructive">
+                  MetaMask is not installed. Please install it to continue.
+               </p>
+            )}
+          </CardContent>
+        </Card>
+      </div>
+    );
   }
 
   return (

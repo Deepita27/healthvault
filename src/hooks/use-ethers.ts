@@ -10,7 +10,7 @@ export function useEthers() {
   const [signer, setSigner] = useState<JsonRpcSigner | null>(null);
   const [account, setAccount] = useState<string | null>(null);
   const [contract, setContract] = useState<Contract | null>(null);
-  const [loading, setLoading] = useState(true); // Start with loading true
+  const [loading, setLoading] = useState(true);
   const [isIssuer, setIsIssuer] = useState(false);
   const { toast } = useToast();
 
@@ -19,15 +19,63 @@ export function useEthers() {
     setSigner(null);
     setContract(null);
     setIsIssuer(false);
-    setLoading(false);
     toast({ title: 'Logged Out', description: 'You have been successfully disconnected.' });
   }, [toast]);
   
+  const getIssuerStatus = useCallback(async (issuerAddress: string, p?: BrowserProvider): Promise<boolean> => {
+    const currentProvider = p || provider;
+    if (!currentProvider) return false;
+    // Use a read-only provider for this check
+    const readOnlyContract = new ethers.Contract(CONTRACT_ADDRESS, ABI, currentProvider);
+    try {
+      const isRegistered = await readOnlyContract.isIssuer(issuerAddress);
+      return isRegistered;
+    } catch (error) {
+      console.error('Could not get issuer status:', error);
+      return false;
+    }
+  }, [provider]);
+
+  const handleAccountsChanged = useCallback(async (accounts: string[]) => {
+      if (accounts.length === 0) {
+          disconnectWallet();
+      } else {
+          setLoading(true);
+          const newAccount = accounts[0];
+          if (provider) {
+              const newSigner = await provider.getSigner();
+              const newContract = new ethers.Contract(CONTRACT_ADDRESS, ABI, newSigner);
+              const registered = await getIssuerStatus(newAccount, provider);
+              
+              setAccount(newAccount);
+              setSigner(newSigner);
+              setContract(newContract);
+              setIsIssuer(registered);
+              toast({ title: 'Account Switched', description: `Connected: ${newAccount.substring(0,6)}...${newAccount.substring(38)}` });
+          }
+          setLoading(false);
+      }
+  }, [disconnectWallet, getIssuerStatus, provider, toast]);
+
   useEffect(() => {
-    const initProvider = () => {
+    const initProvider = async () => {
         if (typeof window.ethereum !== 'undefined') {
             const browserProvider = new ethers.BrowserProvider(window.ethereum);
             setProvider(browserProvider);
+            
+            // Check for existing accounts
+            const accounts = await browserProvider.listAccounts();
+            if (accounts.length > 0) {
+              const signer = await browserProvider.getSigner();
+              const address = signer.address;
+              const newContract = new ethers.Contract(CONTRACT_ADDRESS, ABI, signer);
+              const registered = await getIssuerStatus(address, browserProvider);
+
+              setAccount(address);
+              setSigner(signer);
+              setContract(newContract);
+              setIsIssuer(registered);
+            }
         } else {
             console.log("MetaMask is not installed.");
         }
@@ -35,15 +83,6 @@ export function useEthers() {
     };
 
     initProvider();
-    
-    const handleAccountsChanged = (accounts: string[]) => {
-        if (accounts.length === 0) {
-            disconnectWallet();
-        } else {
-            // Re-connect with the new account.
-            connectWallet();
-        }
-    };
     
     if (window.ethereum) {
         window.ethereum.on('accountsChanged', handleAccountsChanged);
@@ -54,21 +93,7 @@ export function useEthers() {
             (window.ethereum as any).removeListener('accountsChanged', handleAccountsChanged);
         }
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-
-  const getIssuerStatus = useCallback(async (issuerAddress: string, p?: BrowserProvider): Promise<boolean> => {
-    const currentProvider = p || provider;
-    if (!currentProvider) return false;
-    const readOnlyContract = new ethers.Contract(CONTRACT_ADDRESS, ABI, currentProvider);
-    try {
-      const isRegistered = await readOnlyContract.isIssuer(issuerAddress);
-      return isRegistered;
-    } catch (error) {
-      console.error('Could not get issuer status:', error);
-      return false;
-    }
-  }, [provider]);
+  }, [getIssuerStatus, handleAccountsChanged]);
   
   const connectWallet = useCallback(async () => {
     if (!provider) {
@@ -79,18 +104,7 @@ export function useEthers() {
     try {
       const accounts = await provider.send('eth_requestAccounts', []);
       if (accounts.length > 0) {
-        const newAccount = accounts[0];
-        const newSigner = await provider.getSigner();
-        const newContract = new ethers.Contract(CONTRACT_ADDRESS, ABI, newSigner);
-        
-        setAccount(newAccount);
-        setSigner(newSigner);
-        setContract(newContract);
-
-        const registered = await getIssuerStatus(newAccount, provider);
-        setIsIssuer(registered);
-
-        toast({ title: 'Wallet Connected', description: `Connected: ${newAccount.substring(0,6)}...${newAccount.substring(38)}` });
+        await handleAccountsChanged(accounts);
       } else {
         toast({ variant: 'destructive', title: 'Connection Failed', description: 'No accounts found.' });
       }
@@ -100,7 +114,7 @@ export function useEthers() {
     } finally {
       setLoading(false);
     }
-  }, [provider, toast, getIssuerStatus]);
+  }, [provider, toast, handleAccountsChanged]);
 
 
   const performTransaction = useCallback(async (action: (contract: Contract) => Promise<ethers.ContractTransactionResponse>, actionName: string) => {
