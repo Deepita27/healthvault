@@ -47,6 +47,9 @@ export function useEthers() {
         setContract(new ethers.Contract(CONTRACT_ADDRESS, ABI, newSigner));
         const registered = await getIssuerStatus(newAccount, provider);
         setIsIssuer(registered);
+        if(newAccount){
+          toast({ title: 'Wallet Connected', description: `Connected to account: ${newAccount.substring(0,6)}...${newAccount.substring(38)}` });
+        }
       }
     } catch (error) {
       console.error('Failed to connect wallet:', error);
@@ -60,21 +63,21 @@ export function useEthers() {
     const handleAccountsChanged = (accounts: string[]) => {
       if (accounts.length === 0) {
         disconnectWallet();
-      } else if (accounts[0]) {
+      } else {
         connectWallet();
       }
     };
     
-    if (provider) {
-        provider.on('accountsChanged', handleAccountsChanged);
+    if (typeof window.ethereum !== 'undefined') {
+        window.ethereum.on('accountsChanged', handleAccountsChanged);
     }
 
     return () => {
-      if (provider?.removeListener) {
-          provider.removeListener('accountsChanged', handleAccountsChanged);
+      if (typeof window.ethereum !== 'undefined' && (window.ethereum as any).removeListener) {
+          (window.ethereum as any).removeListener('accountsChanged', handleAccountsChanged);
       }
     };
-  }, [provider, connectWallet, disconnectWallet]);
+  }, [connectWallet, disconnectWallet]);
 
   const performTransaction = useCallback(async (action: (contract: Contract) => Promise<ethers.ContractTransactionResponse>, actionName: string) => {
     if (!signer || !contract) {
