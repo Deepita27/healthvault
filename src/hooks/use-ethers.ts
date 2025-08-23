@@ -51,14 +51,25 @@ export function useEthers() {
       setLoading(false);
     }
   }, [toast]);
-
-  useEffect(() => {
-    if (typeof window.ethereum !== 'undefined') {
-      const browserProvider = new ethers.BrowserProvider(window.ethereum);
-      setProvider(browserProvider);
-    }
-  }, []);
   
+  useEffect(() => {
+    const init = async () => {
+        if (typeof window.ethereum !== 'undefined') {
+            const browserProvider = new ethers.BrowserProvider(window.ethereum);
+            setProvider(browserProvider);
+            try {
+                const accounts = await browserProvider.listAccounts();
+                if (accounts.length > 0 && accounts[0]) {
+                    connectWallet();
+                }
+            } catch (err) {
+                console.log('Error checking for accounts', err);
+            }
+        }
+    }
+    init();
+  }, [connectWallet])
+
   useEffect(() => {
     const handleAccountsChanged = (accounts: string[]) => {
       if (accounts.length > 0) {
