@@ -13,7 +13,7 @@ export function useEthers() {
   const [signer, setSigner] = useState<JsonRpcSigner | null>(null);
   const [account, setAccount] = useState<string | null>(null);
   const [contract, setContract] = useState<Contract | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(false);
   const [isIssuer, setIsIssuer] = useState(false);
   const { toast } = useToast();
 
@@ -53,35 +53,12 @@ export function useEthers() {
   }, [toast]);
 
   useEffect(() => {
-    const initEthers = async () => {
-      if (typeof window.ethereum === 'undefined') {
-        setLoading(false);
-        return;
-      }
-      
+    if (typeof window.ethereum !== 'undefined') {
       const browserProvider = new ethers.BrowserProvider(window.ethereum);
       setProvider(browserProvider);
-
-      try {
-        const accounts = await browserProvider.send("eth_accounts", []);
-        if (accounts.length > 0) {
-          const currentAccount = accounts[0];
-          const currentSigner = await browserProvider.getSigner();
-          setAccount(currentAccount);
-          setSigner(currentSigner);
-          setIsIssuer(currentAccount.toLowerCase() === ISSUER_ADDRESS?.toLowerCase());
-          setContract(new ethers.Contract(CONTRACT_ADDRESS, ABI, currentSigner));
-        }
-      } catch (error) {
-        console.error("Could not fetch accounts on load:", error);
-      } finally {
-        setLoading(false);
-      }
-    };
-    
-    initEthers();
+    }
   }, []);
-
+  
   useEffect(() => {
     const handleAccountsChanged = (accounts: string[]) => {
       if (accounts.length > 0) {
