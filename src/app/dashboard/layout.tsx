@@ -12,11 +12,9 @@ import {
   SidebarTrigger,
   SidebarInset,
 } from '@/components/ui/sidebar';
-import { UserCheck, FileText, ShieldCheck, GraduationCap, QrCode, Wallet, Loader2 } from 'lucide-react';
+import { UserCheck, FileText, ShieldCheck, GraduationCap, QrCode, LogOut } from 'lucide-react';
 import { useEthers } from '@/hooks/use-ethers';
 import { Button } from '@/components/ui/button';
-import { LogOut } from 'lucide-react';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 
 const allMenuItems = [
   { href: '/dashboard/issuer', label: 'Issuer', icon: UserCheck, role: 'issuer' },
@@ -31,7 +29,7 @@ export default function DashboardLayout({
   children: React.ReactNode;
 }) {
   const pathname = usePathname();
-  const { account, loading, isIssuer, disconnectWallet, connectWallet, provider } = useEthers();
+  const { isIssuer, disconnectWallet, account } = useEthers();
 
   const handleLogout = () => {
     disconnectWallet();
@@ -40,44 +38,10 @@ export default function DashboardLayout({
   const menuItems = allMenuItems.filter(item => {
     if (item.role === 'any') return true;
     if (isIssuer && item.role === 'issuer') return true;
+    // Show issuer tab even if not registered, they can register from there
+    if (!isIssuer && item.href === '/dashboard/issuer') return true;
     return false;
   })
-
-  if (loading) {
-    return (
-        <div className="flex min-h-screen items-center justify-center">
-            <Loader2 className="h-12 w-12 animate-spin text-primary" />
-        </div>
-    )
-  }
-
-  if (!account) {
-    return (
-      <div className="flex min-h-screen items-center justify-center bg-background p-4">
-        <Card className="w-full max-w-md">
-          <CardHeader className="text-center">
-            <CardTitle>Welcome to CredVerify</CardTitle>
-            <CardDescription>Connect your wallet to access the dashboard.</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <Button onClick={connectWallet} disabled={loading || !provider} className="w-full">
-              {loading ? (
-                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-              ) : (
-                <Wallet className="mr-2 h-4 w-4" />
-              )}
-              {loading ? 'Connecting...' : (provider ? 'Connect Wallet' : 'MetaMask Not Found')}
-            </Button>
-            {!provider && !loading && (
-               <p className="mt-4 text-center text-sm text-destructive">
-                  MetaMask is not installed. Please install it to continue.
-               </p>
-            )}
-          </CardContent>
-        </Card>
-      </div>
-    );
-  }
 
   return (
       <div className="flex min-h-screen">
@@ -108,10 +72,12 @@ export default function DashboardLayout({
             </SidebarMenu>
           </SidebarContent>
            <div className="p-2 mt-auto">
-              <Button variant="ghost" className="w-full justify-start" onClick={handleLogout}>
-                <LogOut className="mr-2 h-4 w-4" />
-                <span className="group-data-[collapsible=icon]:hidden">Logout</span>
-              </Button>
+              {account && (
+                <Button variant="ghost" className="w-full justify-start" onClick={handleLogout}>
+                  <LogOut className="mr-2 h-4 w-4" />
+                  <span className="group-data-[collapsible=icon]:hidden">Logout</span>
+                </Button>
+              )}
             </div>
         </Sidebar>
         <SidebarInset>

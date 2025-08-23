@@ -7,12 +7,11 @@ import { ethers } from 'ethers';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { useToast } from '@/hooks/use-toast';
 import { useEthers } from '@/hooks/use-ethers';
 import { generateCredentialEmail } from '@/ai/flows/credential-issued-email';
-import { Wallet, Loader2, UserPlus, FilePlus, Send } from 'lucide-react';
+import { Wallet, Loader2, UserPlus, FilePlus } from 'lucide-react';
 import { Separator } from '@/components/ui/separator';
 
 const issueCredentialSchema = z.object({
@@ -28,7 +27,7 @@ type IssueCredentialForm = z.infer<typeof issueCredentialSchema>;
 
 export function IssuerPortal() {
   const { toast } = useToast();
-  const { connectWallet, registerAsIssuer, issueCredential, account, loading, provider } = useEthers();
+  const { connectWallet, registerAsIssuer, issueCredential, account, loading, provider, isIssuer } = useEthers();
 
   const form = useForm<IssueCredentialForm>({
     resolver: zodResolver(issueCredentialSchema),
@@ -62,7 +61,6 @@ export function IssuerPortal() {
         });
         localStorage.setItem('credentials', JSON.stringify(credentials));
         
-        // Generate and log email
         console.log(`Simulating email to ${values.studentEmail}`);
         const emailResponse = await generateCredentialEmail({
             studentName: values.studentName,
@@ -114,7 +112,7 @@ export function IssuerPortal() {
               ) : (
                 <Wallet className="mr-2 h-4 w-4" />
               )}
-              {provider ? 'Connect Wallet' : 'MetaMask not found'}
+              {loading ? 'Connecting...' : (provider ? 'Connect Wallet' : 'MetaMask Not Found')}
             </Button>
           )}
         </div>
@@ -122,13 +120,13 @@ export function IssuerPortal() {
         <Separator />
 
         <div>
-          <h3 className="text-lg font-semibold mb-2">Register</h3>
+          <h3 className="text-lg font-semibold mb-2">Register as Issuer</h3>
           <p className="text-sm text-muted-foreground mb-4">
-            If this is your first time, register your address as a valid credential issuer.
+            If this is your first time, register your address as a valid credential issuer. This is a one-time action.
           </p>
-          <Button onClick={registerAsIssuer} disabled={loading || !account}>
+          <Button onClick={registerAsIssuer} disabled={loading || !account || isIssuer}>
             {loading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <UserPlus className="mr-2 h-4 w-4" />}
-            Register as Issuer
+            {isIssuer ? 'Already Registered' : 'Register as Issuer'}
           </Button>
         </div>
 
@@ -190,10 +188,11 @@ export function IssuerPortal() {
                   </FormItem>
                 )}
               />
-              <Button type="submit" className="w-full" disabled={loading || !account}>
+              <Button type="submit" className="w-full" disabled={loading || !account || !isIssuer}>
                 {loading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <FilePlus className="mr-2 h-4 w-4" />}
                 Issue Credential & Send Email
               </Button>
+               {!isIssuer && account && <p className="text-sm text-center text-yellow-500 mt-2">You must be a registered issuer to issue credentials.</p>}
             </form>
           </Form>
         </div>
