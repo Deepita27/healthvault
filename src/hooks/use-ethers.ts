@@ -5,27 +5,56 @@ import { ethers, BrowserProvider, Contract, JsonRpcSigner } from 'ethers';
 import { useToast } from './use-toast';
 import { CONTRACT_ADDRESS, ABI } from '@/lib/constants';
 
-// The issuer address is now managed via an environment variable
-const ISSUER_ADDRESS = process.env.NEXT_PUBLIC_ISSUER_ADDRESS;
-
 export function useEthers() {
   const [provider, setProvider] = useState<BrowserProvider | null>(null);
   const [signer, setSigner] = useState<JsonRpcSigner | null>(null);
   const [account, setAccount] = useState<string | null>(null);
   const [contract, setContract] = useState<Contract | null>(null);
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true); // Start with loading true
   const [isIssuer, setIsIssuer] = useState(false);
   const { toast } = useToast();
 
+  const disconnectWallet = useCallback(() => {
+    setAccount(null);
+    setSigner(null);
+    setContract(null);
+    setIsIssuer(false);
+    setLoading(false);
+    toast({ title: 'Logged Out', description: 'You have been successfully disconnected.' });
+  }, [toast]);
+  
   useEffect(() => {
-    if (typeof window.ethereum !== 'undefined') {
-      const browserProvider = new ethers.BrowserProvider(window.ethereum);
-      setProvider(browserProvider);
-    } else {
-        // If MetaMask is not installed, we can't do anything.
-        // The UI will show a "MetaMask Not Found" message.
-        console.log("MetaMask is not installed.");
+    const initProvider = () => {
+        if (typeof window.ethereum !== 'undefined') {
+            const browserProvider = new ethers.BrowserProvider(window.ethereum);
+            setProvider(browserProvider);
+        } else {
+            console.log("MetaMask is not installed.");
+        }
+        setLoading(false);
+    };
+
+    initProvider();
+    
+    const handleAccountsChanged = (accounts: string[]) => {
+        if (accounts.length === 0) {
+            disconnectWallet();
+        } else {
+            // Re-connect with the new account.
+            connectWallet();
+        }
+    };
+    
+    if (window.ethereum) {
+        window.ethereum.on('accountsChanged', handleAccountsChanged);
     }
+
+    return () => {
+        if (window.ethereum && (window.ethereum as any).removeListener) {
+            (window.ethereum as any).removeListener('accountsChanged', handleAccountsChanged);
+        }
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const getIssuerStatus = useCallback(async (issuerAddress: string, p?: BrowserProvider): Promise<boolean> => {
@@ -61,49 +90,18 @@ export function useEthers() {
         const registered = await getIssuerStatus(newAccount, provider);
         setIsIssuer(registered);
 
-        toast({ title: 'Wallet Connected', description: `Connected to account: ${newAccount.substring(0,6)}...${newAccount.substring(38)}` });
+        toast({ title: 'Wallet Connected', description: `Connected: ${newAccount.substring(0,6)}...${newAccount.substring(38)}` });
       } else {
-        toast({ variant: 'destructive', title: 'Connection Failed', description: 'No accounts found. Please unlock MetaMask.' });
+        toast({ variant: 'destructive', title: 'Connection Failed', description: 'No accounts found.' });
       }
     } catch (error) {
       console.error('Failed to connect wallet:', error);
-      toast({ variant: 'destructive', title: 'Connection Failed', description: 'Could not connect to wallet. Please try again.' });
+      toast({ variant: 'destructive', title: 'Connection Failed', description: 'Could not connect to wallet.' });
     } finally {
       setLoading(false);
     }
   }, [provider, toast, getIssuerStatus]);
 
-  const disconnectWallet = useCallback(() => {
-    setAccount(null);
-    setSigner(null);
-    setContract(null);
-    setIsIssuer(false);
-    toast({ title: 'Logged Out', description: 'You have been successfully disconnected.' });
-  }, [toast]);
-
-  useEffect(() => {
-    const handleAccountsChanged = (accounts: string[]) => {
-      if (accounts.length === 0) {
-        // MetaMask is locked or the user has disconnected all accounts
-        disconnectWallet();
-      } else if (accounts[0] !== account) {
-        // User has switched accounts, reconnect to the new account
-        connectWallet();
-      }
-    };
-    
-    // The event listener should be attached to window.ethereum
-    if (window.ethereum) {
-        window.ethereum.on('accountsChanged', handleAccountsChanged);
-    }
-
-    return () => {
-      // Clean up the listener when the component unmounts
-      if (window.ethereum && (window.ethereum as any).removeListener) {
-          (window.ethereum as any).removeListener('accountsChanged', handleAccountsChanged);
-      }
-    };
-  }, [account, connectWallet, disconnectWallet]);
 
   const performTransaction = useCallback(async (action: (contract: Contract) => Promise<ethers.ContractTransactionResponse>, actionName: string) => {
     if (!signer || !contract) {
