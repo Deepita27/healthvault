@@ -19,16 +19,16 @@ import { Badge } from '@/components/ui/badge';
 import { FileText } from 'lucide-react';
 
 const allClaims = [
-    { id: 'CLM-001', service: 'Annual Check-up', date: '2023-10-26', amount: 150, status: 'Approved' },
-    { id: 'CLM-002', service: 'Dental Cleaning', date: '2023-11-05', amount: 75, status: 'Approved' },
-    { id: 'CLM-003', service: 'MRI Scan', date: '2023-11-10', amount: 800, status: 'Under Review' },
-    { id: 'CLM-004', service: 'Prescription Refill', date: '2023-11-12', amount: 50, status: 'Approved' },
-    { id: 'CLM-005', service: 'Chiropractor Visit', date: '2023-11-15', amount: 120, status: 'Rejected' },
-    { id: 'CLM-006', service: 'Physical Therapy Session', date: '2023-10-20', amount: 250, status: 'Approved' },
-    { id: 'CLM-007', service: 'Vision Exam', date: '2023-10-18', amount: 100, status: 'Approved' },
-    { id: 'CLM-008', service: 'Emergency Room Visit', date: '2023-09-30', amount: 1200, status: 'Under Review' },
-    { id: 'CLM-009', service: 'Flu Shot', date: '2023-09-25', amount: 40, status: 'Approved' },
-    { id: 'CLM-010', service: 'Dermatologist Consultation', date: '2023-09-15', amount: 180, status: 'Rejected' },
+    { id: 'CLM-001', service: 'Annual Check-up', date: '2023-10-26', amount: 12500, status: 'Approved' },
+    { id: 'CLM-002', service: 'Dental Cleaning', date: '2023-11-05', amount: 6250, status: 'Approved' },
+    { id: 'CLM-003', service: 'MRI Scan', date: '2023-11-10', amount: 66000, status: 'Under Review' },
+    { id: 'CLM-004', service: 'Prescription Refill', date: '2023-11-12', amount: 4150, status: 'Approved' },
+    { id: 'CLM-005', service: 'Chiropractor Visit', date: '2023-11-15', amount: 10000, status: 'Rejected' },
+    { id: 'CLM-006', service: 'Physical Therapy Session', date: '2023-10-20', amount: 20000, status: 'Approved' },
+    { id: 'CLM-007', service: 'Vision Exam', date: '2023-10-18', amount: 8300, status: 'Approved' },
+    { id: 'CLM-008', service: 'Emergency Room Visit', date: '2023-09-30', amount: 100000, status: 'Under Review' },
+    { id: 'CLM-009', service: 'Flu Shot', date: '2023-09-25', amount: 3300, status: 'Approved' },
+    { id: 'CLM-010', service: 'Dermatologist Consultation', date: '2023-09-15', amount: 15000, status: 'Rejected' },
 ];
 
 export default function ClaimsPage() {
@@ -77,7 +77,7 @@ export default function ClaimsPage() {
                     {claim.status}
                   </Badge>
                 </TableCell>
-                <TableCell className="text-right">${claim.amount.toFixed(2)}</TableCell>
+                <TableCell className="text-right">₹{claim.amount.toLocaleString('en-IN')}</TableCell>
               </TableRow>
             ))}
           </TableBody>

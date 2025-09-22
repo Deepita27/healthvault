@@ -20,18 +20,18 @@ import { Badge } from '@/components/ui/badge';
 import { Progress } from '@/components/ui/progress';
 
 const coverageData = [
-  { name: 'Hospitalization', used: 4000, total: 10000, fill: 'var(--color-hospitalization)' },
-  { name: 'Dental', used: 500, total: 2000, fill: 'var(--color-dental)' },
-  { name: 'Vision', used: 150, total: 500, fill: 'var(--color-vision)' },
-  { name: 'Specialist', used: 1200, total: 3000, fill: 'var(--color-specialist)' },
+  { name: 'Hospitalization', used: 332000, total: 830000, fill: 'var(--color-hospitalization)' },
+  { name: 'Dental', used: 41500, total: 166000, fill: 'var(--color-dental)' },
+  { name: 'Vision', used: 12450, total: 41500, fill: 'var(--color-vision)' },
+  { name: 'Specialist', used: 99600, total: 249000, fill: 'var(--color-specialist)' },
 ];
 
 const recentClaims = [
-    { id: 'CLM-001', service: 'Annual Check-up', date: '2023-10-26', amount: 150, status: 'Approved' },
-    { id: 'CLM-002', service: 'Dental Cleaning', date: '2023-11-05', amount: 75, status: 'Approved' },
-    { id: 'CLM-003', service: 'MRI Scan', date: '2023-11-10', amount: 800, status: 'Under Review' },
-    { id: 'CLM-004', service: 'Prescription Refill', date: '2023-11-12', amount: 50, status: 'Approved' },
-    { id: 'CLM-005', service: 'Chiropractor Visit', date: '2023-11-15', amount: 120, status: 'Rejected' },
+    { id: 'CLM-001', service: 'Annual Check-up', date: '2023-10-26', amount: 12500, status: 'Approved' },
+    { id: 'CLM-002', service: 'Dental Cleaning', date: '2023-11-05', amount: 6250, status: 'Approved' },
+    { id: 'CLM-003', service: 'MRI Scan', date: '2023-11-10', amount: 66000, status: 'Under Review' },
+    { id: 'CLM-004', service: 'Prescription Refill', date: '2023-11-12', amount: 4150, status: 'Approved' },
+    { id: 'CLM-005', service: 'Chiropractor Visit', date: '2023-11-15', amount: 10000, status: 'Rejected' },
 ];
 
 
@@ -50,7 +50,7 @@ export default function DashboardPage() {
             </CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">${totalUsed.toLocaleString()} / ${totalCoverage.toLocaleString()}</div>
+            <div className="text-2xl font-bold">₹{totalUsed.toLocaleString('en-IN')} / ₹{totalCoverage.toLocaleString('en-IN')}</div>
             <p className="text-xs text-muted-foreground">
               used this year
             </p>
@@ -80,7 +80,7 @@ export default function DashboardPage() {
                 <CardTitle className="text-sm font-medium">Out-of-Pocket</CardTitle>
             </CardHeader>
             <CardContent>
-                <div className="text-2xl font-bold">$120</div>
+                <div className="text-2xl font-bold">₹10,000</div>
                 <p className="text-xs text-muted-foreground">From rejected or partial claims</p>
             </CardContent>
         </Card>
@@ -95,7 +95,7 @@ export default function DashboardPage() {
           <CardContent>
             <ResponsiveContainer width="100%" height={300}>
               <BarChart data={coverageData} layout="vertical" margin={{ left: 10 }}>
-                <XAxis type="number" hide />
+                <XAxis type="number" hide tickFormatter={(value) => `₹${Number(value).toLocaleString('en-IN')}`} />
                 <YAxis
                   dataKey="name"
                   type="category"
@@ -147,7 +147,7 @@ export default function DashboardPage() {
                         {claim.status}
                       </Badge>
                     </TableCell>
-                    <TableCell className="text-right">${claim.amount.toFixed(2)}</TableCell>
+                    <TableCell className="text-right">₹{claim.amount.toLocaleString('en-IN')}</TableCell>
                   </TableRow>
                 ))}
               </TableBody>
