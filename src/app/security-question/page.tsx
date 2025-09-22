@@ -63,6 +63,7 @@ export default function SecurityQuestionPage() {
     // Case-insensitive comparison for better UX
     if (storedAnswer && data.answer.toLowerCase() === storedAnswer.toLowerCase()) {
       localStorage.setItem('authenticated', 'true');
+      localStorage.setItem('user_email', email); // Save email for display
       localStorage.removeItem('emailForOtp'); // Clean up session item
       
       toast({
