@@ -2,7 +2,6 @@
 
 import { useRouter } from 'next/navigation';
 import {
-  BarChart,
   FileText,
   LayoutDashboard,
   LogOut,
@@ -53,7 +52,7 @@ export default function DashboardLayout({
 
   const handleLogout = () => {
     localStorage.removeItem('authenticated');
-    localStorage.removeItem('emailForOtp');
+    localStorage.removeItem('emailForVerification');
     localStorage.removeItem('user_email');
     router.push('/');
   };

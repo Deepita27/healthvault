@@ -22,7 +22,7 @@ import {
 } from '@/components/ui/card';
 import { useRouter } from 'next/navigation';
 import { useToast } from '@/hooks/use-toast';
-import { LifeBuoy, ShieldQuestion } from 'lucide-react';
+import { ShieldQuestion } from 'lucide-react';
 import { useEffect, useState } from 'react';
 
 const FormSchema = z.object({
@@ -37,7 +37,7 @@ export default function SecurityQuestionPage() {
   const [email, setEmail] = useState('');
 
   useEffect(() => {
-    const storedEmail = localStorage.getItem('emailForOtp');
+    const storedEmail = localStorage.getItem('emailForVerification');
     if (!storedEmail) {
       toast({
         variant: 'destructive',
@@ -64,7 +64,7 @@ export default function SecurityQuestionPage() {
     if (storedAnswer && data.answer.toLowerCase() === storedAnswer.toLowerCase()) {
       localStorage.setItem('authenticated', 'true');
       localStorage.setItem('user_email', email); // Save email for display
-      localStorage.removeItem('emailForOtp'); // Clean up session item
+      localStorage.removeItem('emailForVerification'); // Clean up session item
       
       toast({
         title: 'Login Successful',

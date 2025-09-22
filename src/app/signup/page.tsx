@@ -26,14 +26,23 @@ import { LifeBuoy } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import Link from 'next/link';
 
-const FormSchema = z.object({
-  email: z.string().email({
-    message: 'Please enter a valid email address.',
-  }),
-  securityAnswer: z.string().min(2, {
-    message: 'Security answer must be at least 2 characters.',
-  }),
-});
+const FormSchema = z
+  .object({
+    email: z.string().email({
+      message: 'Please enter a valid email address.',
+    }),
+    password: z.string().min(8, {
+      message: 'Password must be at least 8 characters.',
+    }),
+    confirmPassword: z.string(),
+    securityAnswer: z.string().min(2, {
+      message: 'Security answer must be at least 2 characters.',
+    }),
+  })
+  .refine((data) => data.password === data.confirmPassword, {
+    message: "Passwords don't match",
+    path: ['confirmPassword'],
+  });
 
 export default function SignUpPage() {
   const router = useRouter();
@@ -43,18 +52,21 @@ export default function SignUpPage() {
     resolver: zodResolver(FormSchema),
     defaultValues: {
       email: '',
+      password: '',
+      confirmPassword: '',
       securityAnswer: '',
     },
   });
 
   function onSubmit(data: z.infer<typeof FormSchema>) {
-    // In a real app, you would save this user data securely.
+    // In a real app, you would hash the password and save user data securely.
     // For this prototype, we'll use localStorage.
+    localStorage.setItem(`user_${data.email}_password`, data.password);
     localStorage.setItem(`user_${data.email}_security_answer`, data.securityAnswer);
 
     toast({
       title: 'Account Created!',
-      description: "You can now log in with your email.",
+      description: 'You can now log in with your email and password.',
     });
     router.push('/login');
   }
@@ -73,7 +85,7 @@ export default function SignUpPage() {
         </CardHeader>
         <CardContent>
           <Form {...form}>
-            <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
+            <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
               <FormField
                 control={form.control}
                 name="email"
@@ -87,13 +99,39 @@ export default function SignUpPage() {
                   </FormItem>
                 )}
               />
+               <FormField
+                control={form.control}
+                name="password"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Password</FormLabel>
+                    <FormControl>
+                      <Input type="password" placeholder="********" {...field} />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+               <FormField
+                control={form.control}
+                name="confirmPassword"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Confirm Password</FormLabel>
+                    <FormControl>
+                      <Input type="password" placeholder="********" {...field} />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
               <FormField
                 control={form.control}
                 name="securityAnswer"
                 render={({ field }) => (
                   <FormItem>
                     <FormLabel>Security Question</FormLabel>
-                     <p className="text-sm text-muted-foreground">What was the name of your first pet?</p>
+                    <p className="text-sm text-muted-foreground">What was the name of your first pet?</p>
                     <FormControl>
                       <Input placeholder="Your answer" {...field} />
                     </FormControl>
@@ -108,7 +146,7 @@ export default function SignUpPage() {
           </Form>
         </CardContent>
         <CardFooter className="text-center text-sm text-muted-foreground justify-center">
-            <p>Already have an account? <Link href="/login" className="text-primary hover:underline">Log In</Link></p>
+          <p>Already have an account? <Link href="/login" className="text-primary hover:underline">Log In</Link></p>
         </CardFooter>
       </Card>
     </div>

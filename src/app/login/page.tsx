@@ -30,6 +30,9 @@ const FormSchema = z.object({
   email: z.string().email({
     message: 'Please enter a valid email address.',
   }),
+  password: z.string().min(1, {
+    message: 'Please enter your password.',
+  }),
 });
 
 export default function LoginPage() {
@@ -40,17 +43,28 @@ export default function LoginPage() {
     resolver: zodResolver(FormSchema),
     defaultValues: {
       email: '',
+      password: '',
     },
   });
 
   function onSubmit(data: z.infer<typeof FormSchema>) {
-    // In a real app, you'd verify the user exists
-    localStorage.setItem('emailForOtp', data.email);
-    toast({
-      title: 'OTP Sent',
-      description: 'A one-time password has been sent to your email.',
-    });
-    router.push('/otp');
+    const storedPassword = localStorage.getItem(`user_${data.email}_password`);
+
+    if (storedPassword && storedPassword === data.password) {
+      // In a real app, you'd handle sessions more securely.
+      localStorage.setItem('emailForVerification', data.email);
+      toast({
+        title: 'Login Successful',
+        description: 'Please answer your security question to continue.',
+      });
+      router.push('/security-question');
+    } else {
+      toast({
+        variant: 'destructive',
+        title: 'Invalid Credentials',
+        description: 'The email or password you entered is incorrect.',
+      });
+    }
   }
 
   return (
@@ -62,7 +76,7 @@ export default function LoginPage() {
           </div>
           <CardTitle className="text-2xl">Welcome Back</CardTitle>
           <CardDescription>
-            Enter your email to receive a login code.
+            Enter your email and password to access your dashboard.
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -81,14 +95,27 @@ export default function LoginPage() {
                   </FormItem>
                 )}
               />
+              <FormField
+                control={form.control}
+                name="password"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Password</FormLabel>
+                    <FormControl>
+                      <Input type="password" placeholder="********" {...field} />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
               <Button type="submit" className="w-full">
-                Send Login Code
+                Login
               </Button>
             </form>
           </Form>
         </CardContent>
         <CardFooter className="text-center text-sm text-muted-foreground justify-center">
-            <p>Don't have an account? <Link href="/signup" className="text-primary hover:underline">Sign Up</Link></p>
+          <p>Don't have an account? <Link href="/signup" className="text-primary hover:underline">Sign Up</Link></p>
         </CardFooter>
       </Card>
     </div>
