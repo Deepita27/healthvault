@@ -1,11 +1,10 @@
 import type { Metadata } from 'next';
 import './globals.css';
 import { Toaster } from '@/components/ui/toaster';
-import { SidebarProvider } from '@/components/ui/sidebar';
 
 export const metadata: Metadata = {
-  title: 'BlockChain CredVerify',
-  description: 'Securely issue, manage, and verify academic records on the blockchain.',
+  title: 'InsureHealth - Your Health Coverage, Simplified',
+  description: 'Easily track your insurance claims and coverage.',
 };
 
 export default function RootLayout({
@@ -24,9 +23,7 @@ export default function RootLayout({
         ></link>
       </head>
       <body className="font-body antialiased min-h-screen bg-background text-foreground">
-        <SidebarProvider>
-          {children}
-        </SidebarProvider>
+        {children}
         <Toaster />
       </body>
     </html>
