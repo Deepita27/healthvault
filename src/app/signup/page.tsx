@@ -68,7 +68,7 @@ export default function SignUpPage() {
           </div>
           <CardTitle className="text-2xl">Create Your Account</CardTitle>
           <CardDescription>
-            Get started with InsureHealth in just a few steps.
+            Get started with HealthVault in just a few steps.
           </CardDescription>
         </CardHeader>
         <CardContent>

@@ -28,7 +28,7 @@ export default function HomePage() {
         <div className="container flex h-14 items-center">
           <Link href="/" className="flex items-center gap-2 font-bold">
             <LifeBuoy className="h-6 w-6 text-primary" />
-            <span className="text-lg">InsureHealth</span>
+            <span className="text-lg">HealthVault</span>
           </Link>
           <nav className="ml-auto flex items-center gap-2">
             <Button variant="ghost" asChild>
@@ -50,7 +50,7 @@ export default function HomePage() {
               <span className="text-primary">Simplified.</span>
             </h1>
             <p className="mt-6 max-w-2xl mx-auto text-lg text-muted-foreground">
-              InsureHealth provides a clear, simple, and transparent way to track your insurance claims, view your coverage, and manage your health benefits.
+              HealthVault provides a clear, simple, and transparent way to track your insurance claims, view your coverage, and manage your health benefits.
             </p>
             <div className="mt-8 flex justify-center gap-4">
               <Button size="lg" asChild>
@@ -88,7 +88,7 @@ export default function HomePage() {
 
       <footer className="py-6 border-t">
         <div className="container text-center text-sm text-muted-foreground">
-          © {new Date().getFullYear()} InsureHealth. All rights reserved.
+          © {new Date().getFullYear()} HealthVault. All rights reserved.
         </div>
       </footer>
     </div>

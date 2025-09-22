@@ -67,7 +67,7 @@ export default function SecurityQuestionPage() {
       
       toast({
         title: 'Login Successful',
-        description: 'Welcome to your InsureHealth dashboard.',
+        description: 'Welcome to your HealthVault dashboard.',
       });
       router.push('/dashboard');
     } else {

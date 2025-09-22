@@ -3,7 +3,7 @@ import './globals.css';
 import { Toaster } from '@/components/ui/toaster';
 
 export const metadata: Metadata = {
-  title: 'InsureHealth - Your Health Coverage, Simplified',
+  title: 'HealthVault - Your Health Coverage, Simplified',
   description: 'Easily track your insurance claims and coverage.',
 };
 
