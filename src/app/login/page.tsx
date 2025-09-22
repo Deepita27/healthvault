@@ -17,12 +17,14 @@ import {
   Card,
   CardContent,
   CardDescription,
+  CardFooter,
   CardHeader,
   CardTitle,
 } from '@/components/ui/card';
 import { useRouter } from 'next/navigation';
 import { LifeBuoy } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
+import Link from 'next/link';
 
 const FormSchema = z.object({
   email: z.string().email({
@@ -42,6 +44,7 @@ export default function LoginPage() {
   });
 
   function onSubmit(data: z.infer<typeof FormSchema>) {
+    // In a real app, you'd verify the user exists
     localStorage.setItem('emailForOtp', data.email);
     toast({
       title: 'OTP Sent',
@@ -57,7 +60,7 @@ export default function LoginPage() {
           <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-full bg-primary">
             <LifeBuoy className="h-8 w-8 text-primary-foreground" />
           </div>
-          <CardTitle className="text-2xl">Welcome to InsureHealth</CardTitle>
+          <CardTitle className="text-2xl">Welcome Back</CardTitle>
           <CardDescription>
             Enter your email to receive a login code.
           </CardDescription>
@@ -84,6 +87,9 @@ export default function LoginPage() {
             </form>
           </Form>
         </CardContent>
+        <CardFooter className="text-center text-sm text-muted-foreground justify-center">
+            <p>Don't have an account? <Link href="/signup" className="text-primary hover:underline">Sign Up</Link></p>
+        </CardFooter>
       </Card>
     </div>
   );
