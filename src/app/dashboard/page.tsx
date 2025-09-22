@@ -105,8 +105,8 @@ export default function DashboardPage() {
                   fontSize={12}
                   width={80}
                 />
-                <Bar dataKey="used" stackId="a" fill="hsl(var(--primary))" radius={[4, 4, 4, 4]} />
-                <Bar dataKey="remaining" stackId="a" fill="hsl(var(--secondary))" radius={[4, 4, 4, 4]}
+                <Bar dataKey="used" stackId="a" fill="hsl(var(--chart-1))" radius={[4, 4, 4, 4]} />
+                <Bar dataKey="remaining" stackId="a" fill="hsl(var(--chart-2))" radius={[4, 4, 4, 4]}
                     formatter={(value, name, props) => props.payload.total - props.payload.used}
                 />
               </BarChart>
