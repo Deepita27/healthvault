@@ -66,13 +66,12 @@ export default function OtpPage() {
 
   function onSubmit(data: z.infer<typeof FormSchema>) {
     if (data.pin === CORRECT_OTP) {
-      localStorage.setItem('authenticated', 'true');
-      localStorage.removeItem('emailForOtp');
       toast({
-        title: 'Login Successful',
-        description: 'Welcome to your InsureHealth dashboard.',
+        title: 'OTP Verified',
+        description: 'Please answer your security question to continue.',
       });
-      router.push('/dashboard');
+      // Don't authenticate yet, just redirect to the security question page.
+      router.push('/security-question');
     } else {
       toast({
         variant: 'destructive',

@@ -48,8 +48,10 @@ export default function SignUpPage() {
   });
 
   function onSubmit(data: z.infer<typeof FormSchema>) {
-    // In a real application, you would save this user data securely.
-    console.log(data);
+    // In a real app, you would save this user data securely.
+    // For this prototype, we'll use localStorage.
+    localStorage.setItem(`user_${data.email}_security_answer`, data.securityAnswer);
+
     toast({
       title: 'Account Created!',
       description: "You can now log in with your email.",
