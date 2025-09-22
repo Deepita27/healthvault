@@ -9,6 +9,7 @@ import {
   User,
   LifeBuoy,
   ChevronDown,
+  Shield,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import {
@@ -61,6 +62,7 @@ export default function DashboardLayout({
     { href: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
     { href: '/dashboard/claims', label: 'Claims', icon: FileText },
     { href: '/dashboard/coverage', label: 'Coverage', icon: ShieldCheck },
+    { href: '/dashboard/policy', label: 'Policy', icon: Shield },
     { href: '/dashboard/profile', label: 'Profile', icon: User },
   ];
 
