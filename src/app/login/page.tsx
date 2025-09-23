@@ -25,8 +25,6 @@ import { useRouter } from 'next/navigation';
 import { LifeBuoy } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import Link from 'next/link';
-import { auth } from '@/lib/firebase/config';
-import { signInWithEmailAndPassword } from 'firebase/auth';
 
 const FormSchema = z.object({
   email: z.string().email({
@@ -49,19 +47,29 @@ export default function LoginPage() {
     },
   });
 
-  async function onSubmit(data: z.infer<typeof FormSchema>) {
-    try {
-      await signInWithEmailAndPassword(auth, data.email, data.password);
-      toast({
-        title: 'Login Successful',
-        description: 'Please answer your security question to continue.',
-      });
-      router.push('/security-question');
-    } catch (error: any) {
+  function onSubmit(data: z.infer<typeof FormSchema>) {
+    const storedUser = localStorage.getItem('user');
+    if (storedUser) {
+      const user = JSON.parse(storedUser);
+      if (user.email === data.email && user.password === data.password) {
+        localStorage.setItem('pendingVerification', 'true');
+        toast({
+          title: 'Login Successful',
+          description: 'Please answer your security question to continue.',
+        });
+        router.push('/security-question');
+      } else {
+        toast({
+          variant: 'destructive',
+          title: 'Invalid Credentials',
+          description: 'The email or password you entered is incorrect.',
+        });
+      }
+    } else {
       toast({
         variant: 'destructive',
-        title: 'Invalid Credentials',
-        description: 'The email or password you entered is incorrect.',
+        title: 'No Account Found',
+        description: 'Please sign up to create an account.',
       });
     }
   }

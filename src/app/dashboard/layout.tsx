@@ -1,5 +1,6 @@
 'use client';
 
+import { useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import {
   FileText,
@@ -28,11 +29,7 @@ import {
 } from '@/components/ui/dropdown-menu';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { useEffect } from 'react';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import { useAuth } from '@/contexts/firebase-auth-provider';
-import { signOut } from 'firebase/auth';
-import { auth } from '@/lib/firebase/config';
 
 export default function DashboardLayout({
   children,
@@ -41,20 +38,16 @@ export default function DashboardLayout({
 }) {
   const router = useRouter();
   const pathname = usePathname();
-  const { user, loading, verified, isInsuranceIdMissing } = useAuth();
-  
+
   useEffect(() => {
-    if (!loading && (!user || !verified)) {
+    const isAuthenticated = localStorage.getItem('authenticated');
+    if (isAuthenticated !== 'true') {
       router.push('/login');
     }
-    if (!loading && user && verified && isInsuranceIdMissing) {
-      router.push('/no-insurance');
-    }
-  }, [user, loading, verified, isInsuranceIdMissing, router]);
+  }, [router, pathname]);
 
-
-  const handleLogout = async () => {
-    await signOut(auth);
+  const handleLogout = () => {
+    localStorage.removeItem('authenticated');
     router.push('/');
   };
 
@@ -66,13 +59,7 @@ export default function DashboardLayout({
     { href: '/dashboard/profile', label: 'Profile', icon: User },
   ];
   
-  if (loading || (!user && pathname !== '/login')) {
-     return (
-      <div className="flex min-h-screen items-center justify-center">
-        <p>Loading...</p>
-      </div>
-    );
-  }
+  const userEmail = typeof window !== 'undefined' ? JSON.parse(localStorage.getItem('user') || '{}').email : '';
 
   return (
     <div className="flex min-h-screen w-full flex-col bg-muted/40">
@@ -117,10 +104,10 @@ export default function DashboardLayout({
                   className="flex items-center gap-2 focus:ring-0"
                 >
                   <Avatar className="h-8 w-8">
-                    <AvatarImage src={`https://avatar.vercel.sh/${user?.email}.png`} alt={user?.email || ''} />
-                    <AvatarFallback>{user?.email?.charAt(0).toUpperCase()}</AvatarFallback>
+                    <AvatarImage src={`https://avatar.vercel.sh/${userEmail}.png`} alt={userEmail} />
+                    <AvatarFallback>{userEmail?.charAt(0).toUpperCase()}</AvatarFallback>
                   </Avatar>
-                  <span className="hidden md:inline">{user?.email}</span>
+                  <span className="hidden md:inline">{userEmail}</span>
                   <ChevronDown className="h-4 w-4 text-muted-foreground" />
                 </Button>
               </DropdownMenuTrigger>

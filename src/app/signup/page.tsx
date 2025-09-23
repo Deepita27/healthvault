@@ -25,9 +25,6 @@ import { useRouter } from 'next/navigation';
 import { LifeBuoy } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import Link from 'next/link';
-import { auth, db } from '@/lib/firebase/config';
-import { createUserWithEmailAndPassword } from 'firebase/auth';
-import { doc, setDoc } from 'firebase/firestore';
 
 const FormSchema = z
   .object({
@@ -61,28 +58,18 @@ export default function SignUpPage() {
     },
   });
 
-  async function onSubmit(data: z.infer<typeof FormSchema>) {
-    try {
-      const userCredential = await createUserWithEmailAndPassword(auth, data.email, data.password);
-      const user = userCredential.user;
-
-      await setDoc(doc(db, 'users', user.uid), {
-        email: user.email,
-        securityAnswer: data.securityAnswer.toLowerCase(),
-      });
-
-      toast({
-        title: 'Account Created!',
-        description: 'You can now log in with your email and password.',
-      });
-      router.push('/login');
-    } catch (error: any) {
-      toast({
-        variant: 'destructive',
-        title: 'Sign Up Failed',
-        description: error.message,
-      });
-    }
+  function onSubmit(data: z.infer<typeof FormSchema>) {
+    const user = {
+      email: data.email,
+      password: data.password,
+      securityAnswer: data.securityAnswer.toLowerCase(),
+    };
+    localStorage.setItem('user', JSON.stringify(user));
+    toast({
+      title: 'Account Created!',
+      description: 'You can now log in with your email and password.',
+    });
+    router.push('/login');
   }
 
   return (
