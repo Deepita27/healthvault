@@ -41,6 +41,7 @@ export default function DashboardLayout({
   const router = useRouter();
   const pathname = usePathname();
   const [showDetailsWarning, setShowDetailsWarning] = useState(false);
+  const [userEmail, setUserEmail] = useState('');
 
   useEffect(() => {
     const isAuthenticated = localStorage.getItem('authenticated');
@@ -50,6 +51,10 @@ export default function DashboardLayout({
     }
 
     const user = JSON.parse(localStorage.getItem('user') || '{}');
+    if (user.email) {
+      setUserEmail(user.email);
+    }
+    
     if (!user.personalDetailsComplete && pathname !== '/dashboard/personal-details') {
       setShowDetailsWarning(true);
     } else {
@@ -70,8 +75,6 @@ export default function DashboardLayout({
     { href: '/dashboard/profile', label: 'Profile', icon: User },
   ];
   
-  const userEmail = typeof window !== 'undefined' ? JSON.parse(localStorage.getItem('user') || '{}').email : '';
-
   return (
     <div className="flex min-h-screen w-full flex-col bg-muted/40">
       <aside className="fixed inset-y-0 left-0 z-10 hidden w-14 flex-col border-r bg-background sm:flex">
