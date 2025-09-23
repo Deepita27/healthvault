@@ -48,10 +48,13 @@ export default function LoginPage() {
   });
 
   function onSubmit(data: z.infer<typeof FormSchema>) {
-    const storedUser = localStorage.getItem('user');
-    if (storedUser) {
-      const user = JSON.parse(storedUser);
-      if (user.email === data.email && user.password === data.password) {
+    const storedUsers = localStorage.getItem('users');
+    if (storedUsers) {
+      const users = JSON.parse(storedUsers);
+      const user = users[data.email];
+
+      if (user && user.password === data.password) {
+        localStorage.setItem('user', JSON.stringify(user)); // Store current user's data
         localStorage.setItem('pendingVerification', 'true');
         toast({
           title: 'Login Successful',
@@ -109,7 +112,11 @@ export default function LoginPage() {
                   <FormItem>
                     <FormLabel>Password</FormLabel>
                     <FormControl>
-                      <Input type="password" placeholder="********" {...field} />
+                      <Input
+                        type="password"
+                        placeholder="********"
+                        {...field}
+                      />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -122,7 +129,12 @@ export default function LoginPage() {
           </Form>
         </CardContent>
         <CardFooter className="text-center text-sm text-muted-foreground justify-center">
-          <p>Don't have an account? <Link href="/signup" className="text-primary hover:underline">Sign Up</Link></p>
+          <p>
+            Don't have an account?{' '}
+            <Link href="/signup" className="text-primary hover:underline">
+              Sign Up
+            </Link>
+          </p>
         </CardFooter>
       </Card>
     </div>

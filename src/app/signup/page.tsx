@@ -44,6 +44,55 @@ const FormSchema = z
     path: ['confirmPassword'],
   });
 
+// Function to generate random dummy data for a new user
+const generateDummyData = (email: string) => {
+  const randomId = Math.floor(Math.random() * 1000);
+  const planTier = ['Gold', 'Silver', 'Bronze'][Math.floor(Math.random() * 3)];
+  const premium = { Gold: 41500, Silver: 12450, Bronze: 4150 }[planTier];
+
+  return {
+    email: email,
+    personalDetailsComplete: false,
+    memberSince: `January 1, ${new Date().getFullYear() - Math.floor(Math.random() * 3)}`,
+    policyDetails: {
+      provider: 'ProHealth Assurance Inc.',
+      policyNumber: `POL-${789000 + randomId}`,
+      planName: `${planTier} Tier Family Plan`,
+      coveragePeriod: `January 1, 2024 - December 31, 2024`,
+      premium: `₹${premium.toLocaleString('en-IN')} Annually`,
+      deductible: `₹${(premium / 2).toLocaleString('en-IN')} per family`,
+      outOfPocketMax: `₹${(premium * 1.5).toLocaleString('en-IN')} per family`,
+    },
+    coveredServices: [
+      'Inpatient Hospitalization (Up to ₹8,30,000)',
+      'Outpatient Specialist Visits (90% covered after deductible)',
+      'Emergency Room Services',
+      'Prescription Drugs (Tiered copay)',
+      'Preventive Care (100% covered)',
+      'Dental & Vision (Basic coverage included)',
+      'Maternity Care',
+    ],
+    claimsData: [
+      { id: `CLM-${101 + randomId}`, service: 'Annual Check-up', date: '2023-10-26', amount: 12500, status: 'Approved' },
+      { id: `CLM-${102 + randomId}`, service: 'Dental Cleaning', date: '2023-11-05', amount: 6250, status: 'Approved' },
+      { id: `CLM-${103 + randomId}`, service: 'MRI Scan', date: '2023-11-10', amount: 66000, status: 'Under Review' },
+      { id: `CLM-${104 + randomId}`, service: 'Prescription Refill', date: '2023-11-12', amount: 4150, status: 'Approved' },
+      { id: `CLM-${105 + randomId}`, service: 'Chiropractor Visit', date: '2023-11-15', amount: 10000, status: 'Rejected' },
+    ],
+    coverageData: [
+      { name: 'Hospitalization', used: 332000, total: 830000, description: 'Covers inpatient care, surgery, and hospital stays.' },
+      { name: 'Dental Care', used: 41500, total: 166000, description: 'Includes routine check-ups, cleanings, and major procedures.' },
+      { name: 'Vision Care', used: 12450, total: 41500, description: 'For eye exams, glasses, and contact lenses.' },
+    ],
+     dashboardCoverageData: [
+      { name: 'Hospitalization', used: 332000, total: 830000, fill: 'var(--color-hospitalization)' },
+      { name: 'Dental', used: 41500, total: 166000, fill: 'var(--color-dental)' },
+      { name: 'Vision', used: 12450, total: 41500, fill: 'var(--color-vision)' },
+      { name: 'Specialist', used: 99600, total: 249000, fill: 'var(--color-specialist)' },
+    ],
+  };
+};
+
 export default function SignUpPage() {
   const router = useRouter();
   const { toast } = useToast();
@@ -59,13 +108,27 @@ export default function SignUpPage() {
   });
 
   function onSubmit(data: z.infer<typeof FormSchema>) {
-    const user = {
-      email: data.email,
+    const storedUsers = localStorage.getItem('users');
+    const users = storedUsers ? JSON.parse(storedUsers) : {};
+
+    if (users[data.email]) {
+      toast({
+        variant: 'destructive',
+        title: 'User Already Exists',
+        description: 'An account with this email already exists. Please log in.',
+      });
+      return;
+    }
+
+    const newUser = {
+      ...generateDummyData(data.email),
       password: data.password,
       securityAnswer: data.securityAnswer.toLowerCase(),
-      personalDetailsComplete: false, // Add this flag
     };
-    localStorage.setItem('user', JSON.stringify(user));
+
+    users[data.email] = newUser;
+    localStorage.setItem('users', JSON.stringify(users));
+
     toast({
       title: 'Account Created!',
       description: 'You can now log in with your email and password.',
@@ -101,27 +164,35 @@ export default function SignUpPage() {
                   </FormItem>
                 )}
               />
-               <FormField
+              <FormField
                 control={form.control}
                 name="password"
                 render={({ field }) => (
                   <FormItem>
                     <FormLabel>Password</FormLabel>
                     <FormControl>
-                      <Input type="password" placeholder="********" {...field} />
+                      <Input
+                        type="password"
+                        placeholder="********"
+                        {...field}
+                      />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
                 )}
               />
-               <FormField
+              <FormField
                 control={form.control}
                 name="confirmPassword"
                 render={({ field }) => (
                   <FormItem>
                     <FormLabel>Confirm Password</FormLabel>
                     <FormControl>
-                      <Input type="password" placeholder="********" {...field} />
+                      <Input
+                        type="password"
+                        placeholder="********"
+                        {...field}
+                      />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -133,7 +204,9 @@ export default function SignUpPage() {
                 render={({ field }) => (
                   <FormItem>
                     <FormLabel>Security Question</FormLabel>
-                    <p className="text-sm text-muted-foreground">What was the name of your first pet?</p>
+                    <p className="text-sm text-muted-foreground">
+                      What was the name of your first pet?
+                    </p>
                     <FormControl>
                       <Input placeholder="Your answer" {...field} />
                     </FormControl>
@@ -148,7 +221,12 @@ export default function SignUpPage() {
           </Form>
         </CardContent>
         <CardFooter className="text-center text-sm text-muted-foreground justify-center">
-          <p>Already have an account? <Link href="/login" className="text-primary hover:underline">Log In</Link></p>
+          <p>
+            Already have an account?{' '}
+            <Link href="/login" className="text-primary hover:underline">
+              Log In
+            </Link>
+          </p>
         </CardFooter>
       </Card>
     </div>
