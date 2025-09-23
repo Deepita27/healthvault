@@ -63,6 +63,7 @@ export default function SignUpPage() {
       email: data.email,
       password: data.password,
       securityAnswer: data.securityAnswer.toLowerCase(),
+      personalDetailsComplete: false, // Add this flag
     };
     localStorage.setItem('user', JSON.stringify(user));
     toast({

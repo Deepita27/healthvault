@@ -61,11 +61,21 @@ export default function SecurityQuestionPage() {
       if (user.securityAnswer === data.answer.toLowerCase()) {
         localStorage.removeItem('pendingVerification');
         localStorage.setItem('authenticated', 'true');
-        toast({
-          title: 'Verification Successful',
-          description: 'Welcome to your HealthVault dashboard.',
-        });
-        router.push('/dashboard');
+        
+        if (!user.personalDetailsComplete) {
+            toast({
+                title: 'Verification Successful',
+                description: 'Please complete your personal details.',
+            });
+            router.push('/dashboard/personal-details');
+        } else {
+            toast({
+                title: 'Verification Successful',
+                description: 'Welcome to your HealthVault dashboard.',
+            });
+            router.push('/dashboard');
+        }
+
       } else {
         toast({
           variant: 'destructive',

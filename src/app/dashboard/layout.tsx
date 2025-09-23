@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import {
   FileText,
@@ -11,6 +11,7 @@ import {
   LifeBuoy,
   ChevronDown,
   Shield,
+  AlertTriangle,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import {
@@ -30,6 +31,7 @@ import {
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 
 export default function DashboardLayout({
   children,
@@ -38,11 +40,20 @@ export default function DashboardLayout({
 }) {
   const router = useRouter();
   const pathname = usePathname();
+  const [showDetailsWarning, setShowDetailsWarning] = useState(false);
 
   useEffect(() => {
     const isAuthenticated = localStorage.getItem('authenticated');
     if (isAuthenticated !== 'true') {
       router.push('/login');
+      return;
+    }
+
+    const user = JSON.parse(localStorage.getItem('user') || '{}');
+    if (!user.personalDetailsComplete && pathname !== '/dashboard/personal-details') {
+      setShowDetailsWarning(true);
+    } else {
+      setShowDetailsWarning(false);
     }
   }, [router, pathname]);
 
@@ -127,6 +138,19 @@ export default function DashboardLayout({
           </div>
         </header>
         <main className="grid flex-1 items-start gap-4 p-4 sm:px-6 sm:py-0 md:gap-8">
+           {showDetailsWarning && (
+            <Alert variant="destructive" className="bg-yellow-600/10 border-yellow-600/30 text-yellow-300">
+              <AlertTriangle className="h-4 w-4 !text-yellow-400" />
+              <AlertTitle className="!text-yellow-300">Incomplete Profile</AlertTitle>
+              <AlertDescription className="!text-yellow-400/80">
+                Your personal details are missing. Please{' '}
+                <Link href="/dashboard/personal-details" className="font-semibold underline hover:text-yellow-300">
+                  complete your profile
+                </Link>
+                {' '}to ensure full functionality.
+              </AlertDescription>
+            </Alert>
+          )}
           {children}
         </main>
       </div>
