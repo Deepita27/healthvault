@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import './globals.css';
 import { Toaster } from '@/components/ui/toaster';
+import { FirebaseAuthProvider } from '@/contexts/firebase-auth-provider';
 
 export const metadata: Metadata = {
   title: 'HealthVault - Your Health Coverage, Simplified',
@@ -23,8 +24,10 @@ export default function RootLayout({
         ></link>
       </head>
       <body className="font-body antialiased min-h-screen bg-background text-foreground">
-        {children}
-        <Toaster />
+        <FirebaseAuthProvider>
+          {children}
+          <Toaster />
+        </FirebaseAuthProvider>
       </body>
     </html>
   );

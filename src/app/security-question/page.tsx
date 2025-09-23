@@ -23,7 +23,10 @@ import {
 import { useRouter } from 'next/navigation';
 import { useToast } from '@/hooks/use-toast';
 import { ShieldQuestion } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useEffect } from 'react';
+import { useAuth } from '@/contexts/firebase-auth-provider';
+import { doc, getDoc } from 'firebase/firestore';
+import { db } from '@/lib/firebase/config';
 
 const FormSchema = z.object({
   answer: z.string().min(1, {
@@ -34,21 +37,18 @@ const FormSchema = z.object({
 export default function SecurityQuestionPage() {
   const router = useRouter();
   const { toast } = useToast();
-  const [email, setEmail] = useState('');
+  const { user, loading, setVerified } = useAuth();
 
   useEffect(() => {
-    const storedEmail = localStorage.getItem('emailForVerification');
-    if (!storedEmail) {
+    if (!loading && !user) {
       toast({
         variant: 'destructive',
         title: 'Error',
-        description: 'Session expired. Please start the login process again.',
+        description: 'You must be logged in to answer the security question.',
       });
       router.push('/login');
-    } else {
-      setEmail(storedEmail);
     }
-  }, [router, toast]);
+  }, [user, loading, router, toast]);
 
   const form = useForm<z.infer<typeof FormSchema>>({
     resolver: zodResolver(FormSchema),
@@ -57,28 +57,47 @@ export default function SecurityQuestionPage() {
     },
   });
 
-  function onSubmit(data: z.infer<typeof FormSchema>) {
-    const storedAnswer = localStorage.getItem(`user_${email}_security_answer`);
-    
-    // Case-insensitive comparison for better UX
-    if (storedAnswer && data.answer.toLowerCase() === storedAnswer.toLowerCase()) {
-      localStorage.setItem('authenticated', 'true');
-      localStorage.setItem('user_email', email); // Save email for display
-      localStorage.removeItem('emailForVerification'); // Clean up session item
-      
-      toast({
-        title: 'Login Successful',
-        description: 'Welcome to your HealthVault dashboard.',
-      });
-      router.push('/dashboard');
-    } else {
-      toast({
+  async function onSubmit(data: z.infer<typeof FormSchema>) {
+    if (!user) return;
+    try {
+      const userDocRef = doc(db, 'users', user.uid);
+      const userDoc = await getDoc(userDocRef);
+
+      if (userDoc.exists()) {
+        const userData = userDoc.data();
+        if (data.answer.toLowerCase() === userData.securityAnswer) {
+          setVerified(true);
+          toast({
+            title: 'Verification Successful',
+            description: 'Welcome to your HealthVault dashboard.',
+          });
+          router.push('/dashboard');
+        } else {
+          toast({
+            variant: 'destructive',
+            title: 'Incorrect Answer',
+            description: 'The answer to your security question is incorrect. Please try again.',
+          });
+          form.reset();
+        }
+      } else {
+        throw new Error("Could not find user data.");
+      }
+    } catch (error: any) {
+       toast({
         variant: 'destructive',
-        title: 'Incorrect Answer',
-        description: 'The answer to your security question is incorrect. Please try again.',
+        title: 'Verification Failed',
+        description: error.message,
       });
-      form.reset();
     }
+  }
+
+  if (loading || !user) {
+    return (
+      <div className="flex min-h-screen items-center justify-center">
+        <p>Loading...</p>
+      </div>
+    );
   }
 
   return (

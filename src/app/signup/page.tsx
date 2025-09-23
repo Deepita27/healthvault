@@ -25,6 +25,9 @@ import { useRouter } from 'next/navigation';
 import { LifeBuoy } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import Link from 'next/link';
+import { auth, db } from '@/lib/firebase/config';
+import { createUserWithEmailAndPassword } from 'firebase/auth';
+import { doc, setDoc } from 'firebase/firestore';
 
 const FormSchema = z
   .object({
@@ -58,17 +61,28 @@ export default function SignUpPage() {
     },
   });
 
-  function onSubmit(data: z.infer<typeof FormSchema>) {
-    // In a real app, you would hash the password and save user data securely.
-    // For this prototype, we'll use localStorage.
-    localStorage.setItem(`user_${data.email}_password`, data.password);
-    localStorage.setItem(`user_${data.email}_security_answer`, data.securityAnswer);
+  async function onSubmit(data: z.infer<typeof FormSchema>) {
+    try {
+      const userCredential = await createUserWithEmailAndPassword(auth, data.email, data.password);
+      const user = userCredential.user;
 
-    toast({
-      title: 'Account Created!',
-      description: 'You can now log in with your email and password.',
-    });
-    router.push('/login');
+      await setDoc(doc(db, 'users', user.uid), {
+        email: user.email,
+        securityAnswer: data.securityAnswer.toLowerCase(),
+      });
+
+      toast({
+        title: 'Account Created!',
+        description: 'You can now log in with your email and password.',
+      });
+      router.push('/login');
+    } catch (error: any) {
+      toast({
+        variant: 'destructive',
+        title: 'Sign Up Failed',
+        description: error.message,
+      });
+    }
   }
 
   return (
