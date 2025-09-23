@@ -25,6 +25,7 @@ import { useRouter } from 'next/navigation';
 import { LifeBuoy } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import Link from 'next/link';
+import { add, sub } from 'date-fns';
 
 const FormSchema = z
   .object({
@@ -44,11 +45,56 @@ const FormSchema = z
     path: ['confirmPassword'],
   });
 
-// Function to generate random dummy data for a new user
 const generateDummyData = (email: string) => {
   const randomId = Math.floor(Math.random() * 1000);
   const planTier = ['Gold', 'Silver', 'Bronze'][Math.floor(Math.random() * 3)];
   const premium = { Gold: 41500, Silver: 12450, Bronze: 4150 }[planTier];
+
+  const services = [
+    'Annual Check-up', 'Dental Cleaning', 'MRI Scan', 'Prescription Refill',
+    'Chiropractor Visit', 'Specialist Consultation', 'Emergency Room Visit', 'Vision Exam'
+  ];
+
+  const statuses: ('Approved' | 'Under Review' | 'Rejected')[] = ['Approved', 'Under Review', 'Rejected'];
+
+  const generateClaims = () => {
+    const numClaims = Math.floor(Math.random() * 5) + 3; // 3 to 7 claims
+    return Array.from({ length: numClaims }, (_, i) => {
+      const randomDate = sub(new Date(), { days: Math.floor(Math.random() * 365) });
+      return {
+        id: `CLM-${101 + randomId + i}`,
+        service: services[Math.floor(Math.random() * services.length)],
+        date: randomDate.toISOString().split('T')[0],
+        amount: Math.floor(Math.random() * (70000 - 4000 + 1)) + 4000,
+        status: statuses[Math.floor(Math.random() * statuses.length)],
+      };
+    });
+  };
+
+  const generateCoverage = () => {
+      const totalHospitalization = 830000;
+      const totalDental = 166000;
+      const totalVision = 41500;
+
+      return [
+        { name: 'Hospitalization', used: Math.floor(Math.random() * totalHospitalization), total: totalHospitalization, description: 'Covers inpatient care, surgery, and hospital stays.' },
+        { name: 'Dental Care', used: Math.floor(Math.random() * totalDental), total: totalDental, description: 'Includes routine check-ups, cleanings, and major procedures.' },
+        { name: 'Vision Care', used: Math.floor(Math.random() * totalVision), total: totalVision, description: 'For eye exams, glasses, and contact lenses.' },
+      ];
+  };
+
+  const generateDashboardCoverage = () => {
+    const categories = [
+        { name: 'Hospitalization', total: 830000, fill: 'var(--color-hospitalization)' },
+        { name: 'Dental', total: 166000, fill: 'var(--color-dental)' },
+        { name: 'Vision', total: 41500, fill: 'var(--color-vision)' },
+        { name: 'Specialist', total: 249000, fill: 'var(--color-specialist)' },
+    ];
+    return categories.map(cat => ({
+        ...cat,
+        used: Math.floor(Math.random() * cat.total),
+    }));
+  };
 
   return {
     email: email,
@@ -72,24 +118,9 @@ const generateDummyData = (email: string) => {
       'Dental & Vision (Basic coverage included)',
       'Maternity Care',
     ],
-    claimsData: [
-      { id: `CLM-${101 + randomId}`, service: 'Annual Check-up', date: '2023-10-26', amount: 12500, status: 'Approved' },
-      { id: `CLM-${102 + randomId}`, service: 'Dental Cleaning', date: '2023-11-05', amount: 6250, status: 'Approved' },
-      { id: `CLM-${103 + randomId}`, service: 'MRI Scan', date: '2023-11-10', amount: 66000, status: 'Under Review' },
-      { id: `CLM-${104 + randomId}`, service: 'Prescription Refill', date: '2023-11-12', amount: 4150, status: 'Approved' },
-      { id: `CLM-${105 + randomId}`, service: 'Chiropractor Visit', date: '2023-11-15', amount: 10000, status: 'Rejected' },
-    ],
-    coverageData: [
-      { name: 'Hospitalization', used: 332000, total: 830000, description: 'Covers inpatient care, surgery, and hospital stays.' },
-      { name: 'Dental Care', used: 41500, total: 166000, description: 'Includes routine check-ups, cleanings, and major procedures.' },
-      { name: 'Vision Care', used: 12450, total: 41500, description: 'For eye exams, glasses, and contact lenses.' },
-    ],
-     dashboardCoverageData: [
-      { name: 'Hospitalization', used: 332000, total: 830000, fill: 'var(--color-hospitalization)' },
-      { name: 'Dental', used: 41500, total: 166000, fill: 'var(--color-dental)' },
-      { name: 'Vision', used: 12450, total: 41500, fill: 'var(--color-vision)' },
-      { name: 'Specialist', used: 99600, total: 249000, fill: 'var(--color-specialist)' },
-    ],
+    claimsData: generateClaims(),
+    coverageData: generateCoverage(),
+    dashboardCoverageData: generateDashboardCoverage(),
   };
 };
 
