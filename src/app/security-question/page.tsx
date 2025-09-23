@@ -62,19 +62,11 @@ export default function SecurityQuestionPage() {
         localStorage.removeItem('pendingVerification');
         localStorage.setItem('authenticated', 'true');
         
-        if (!user.personalDetailsComplete) {
-            toast({
-                title: 'Verification Successful',
-                description: 'Please complete your personal details.',
-            });
-            router.push('/dashboard/personal-details');
-        } else {
-            toast({
-                title: 'Verification Successful',
-                description: 'Welcome to your HealthVault dashboard.',
-            });
-            router.push('/dashboard');
-        }
+        toast({
+            title: 'Login Successful',
+            description: 'Please verify your identity to continue.',
+        });
+        router.push('/dashboard/verification');
 
       } else {
         toast({
@@ -123,7 +115,7 @@ export default function SecurityQuestionPage() {
                 )}
               />
               <Button type="submit" className="w-full">
-                Verify and Log In
+                Verify and Continue
               </Button>
             </form>
           </Form>

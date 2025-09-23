@@ -12,7 +12,6 @@ import {
   ChevronDown,
   Shield,
   AlertTriangle,
-  Fingerprint,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import {
@@ -68,7 +67,6 @@ export default function DashboardLayout({
     { href: '/dashboard/claims', label: 'Claims', icon: FileText },
     { href: '/dashboard/coverage', label: 'Coverage', icon: ShieldCheck },
     { href: '/dashboard/policy', label: 'Policy', icon: Shield },
-    { href: '/dashboard/verification', label: 'Verification', icon: Fingerprint },
     { href: '/dashboard/profile', label: 'Profile', icon: User },
   ];
   
@@ -140,7 +138,7 @@ export default function DashboardLayout({
           </div>
         </header>
         <main className="grid flex-1 items-start gap-4 p-4 sm:px-6 sm:py-0 md:gap-8">
-           {showDetailsWarning && (
+           {pathname !== '/dashboard/verification' && showDetailsWarning && (
             <Alert variant="destructive" className="bg-yellow-600/10 border-yellow-600/30 text-yellow-300">
               <AlertTriangle className="h-4 w-4 !text-yellow-400" />
               <AlertTitle className="!text-yellow-300">Incomplete Profile</AlertTitle>
