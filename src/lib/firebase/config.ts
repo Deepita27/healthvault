@@ -4,7 +4,7 @@ import { getAuth } from 'firebase/auth';
 import { getFirestore } from 'firebase/firestore';
 
 const firebaseConfig = {
-  apiKey: "YOUR_API_KEY",
+  apiKey: "mock-api-key",
   authDomain: "healthvault-3d5b9.firebaseapp.com",
   projectId: "healthvault-3d5b9",
   storageBucket: "healthvault-3d5b9.appspot.com",
